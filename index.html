@@ -14,13 +14,14 @@
 <div class="stage">
   <div id="card" class="glass-card compact intro">
     <div class="start-menu">
-      <button class="liquid-btn" onclick="openTests()">Тесты</button>
-      <button class="liquid-btn" onclick="openGames()">Игры</button>
-      <button class="liquid-btn" onclick="openMusicMenu()">Музыка</button>
-      <button class="liquid-btn" onclick="openSettings()">Настройки</button>
+      <button class="liquid-btn" onclick="openTests()"><span class="mb-ico"><svg viewBox="0 0 24 24"><path d="M12 3.2l1.7 4.3 4.3 1.7-4.3 1.7L12 15.2l-1.7-4.3L6 9.2l4.3-1.7L12 3.2z"/><path d="M18.4 15.1l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9.9-2.2z"/></svg></span><span class="mb-label">Тесты</span></button>
+      <button class="liquid-btn" onclick="openGames()"><span class="mb-ico"><svg viewBox="0 0 24 24"><path d="M7.6 7.2h8.8a4.4 4.4 0 0 1 4.3 3.5l.7 4.1a2.4 2.4 0 0 1-4.1 2.2l-1.6-1.6H8.3L6.7 17a2.4 2.4 0 0 1-4.1-2.2l.7-4.1a4.4 4.4 0 0 1 4.3-3.5z"/><path d="M7.4 10.4v2.6M6.1 11.7h2.6"/><circle cx="16.3" cy="11.2" r=".85" fill="currentColor" stroke="none"/><circle cx="18.2" cy="13.1" r=".85" fill="currentColor" stroke="none"/></svg></span><span class="mb-label">Игры</span></button>
+      <button class="liquid-btn" onclick="openMusicMenu()"><span class="mb-ico"><svg viewBox="0 0 24 24"><path d="M9.4 17.6V6.2l8.2-1.8v9.3"/><circle cx="7.1" cy="18.2" r="2.3"/><circle cx="15.3" cy="16.4" r="2.3"/></svg></span><span class="mb-label">Музыка</span></button>
+      <button class="liquid-btn" onclick="openSettings()"><span class="mb-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.9"/><path d="M12 3.4v2.3M12 18.3v2.3M4.9 12H2.6M21.4 12h-2.3M6.7 6.7 5.1 5.1M18.9 18.9l-1.6-1.6M6.7 17.3l-1.6 1.6M18.9 5.1l-1.6 1.6"/></svg></span><span class="mb-label">Настройки</span></button>
     </div>
   </div>
 </div>
+<button id="updBtn" class="upd-btn" onclick="openUpdates()" aria-label="Обновления">v1.1</button>
 <script src="app.js"></script>
 </body>
 </html>

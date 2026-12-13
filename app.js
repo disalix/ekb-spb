@@ -214,26 +214,37 @@ window.nextTrack=()=>selectTrack((curTrack+1)%tracks.length);
 window.onSeekIn=v=>{isSeeking=true;trackPos=Number(v);paintSliders();const c=document.getElementById('mCur');if(c)c.textContent=fmtTime(trackPos)};
 window.onSeekCh=v=>{trackPos=Number(v);stepIdx=-1;isSeeking=false;const tr=tracks[curTrack];if(tr._a)tr._a.currentTime=trackPos;updateMusicUI()};
 window.setVol=v=>{musicVol=Number(v);tracks.forEach(t=>{if(t._a)t._a.volume=musicVol});paintSliders()};
+const MUSIC_PHRASES=['Отдыхай','Расслабься','Просто дыши','Ты в порядке','Никуда не спеши','Побудь здесь','Всё идёт как надо','Ты справляешься','Пусть будет тихо','Слушай себя','Ты дома','Можно не думать','Ты не одна','Это время для тебя','Позволь себе паузу','Ты важнее дел','Всё подождёт','Дыши глубже','Просто будь','Ты уже достаточно сделала'];
+let phraseTimer=null,phraseIdx=0;
+function stopPhraseRotator(){if(phraseTimer){clearInterval(phraseTimer);phraseTimer=null}}
+function startPhraseRotator(){
+  stopPhraseRotator();
+  phraseIdx=Math.floor(Math.random()*MUSIC_PHRASES.length);
+  const first=document.getElementById('musicPhrase');
+  if(first)first.textContent=MUSIC_PHRASES[phraseIdx];
+  phraseTimer=setInterval(()=>{
+    const el=document.getElementById('musicPhrase');
+    if(!el){stopPhraseRotator();return}
+    el.classList.add('out');
+    setTimeout(()=>{
+      const e2=document.getElementById('musicPhrase');
+      if(!e2)return;
+      phraseIdx=(phraseIdx+1)%MUSIC_PHRASES.length;
+      e2.textContent=MUSIC_PHRASES[phraseIdx];
+      requestAnimationFrame(()=>e2.classList.remove('out'));
+    },1150);
+  },7200);
+}
 window.openMusicMenu=()=>{
   transitionCard(()=>{
     const tr=tracks[curTrack];
     const list=tracks.map((t,i)=>`<button id="tB_${i}" class="track-btn ${i===curTrack?'active':''}" onclick="selectTrack(${i})"><span class="track-title">${t.title}<span class="opt-sub">${t.sub}</span></span><span id="tS_${i}" class="track-sub">${i===curTrack?(isPlaying?'Играет':'Выбран'):(t.dur?fmtTime(t.dur):'—')}</span></button>`).join('');
-    card.innerHTML=`<div class="music-panel"><div class="step-badge">Плеер · ${tracks.length} трека</div><h2>Атмосфера</h2><div class="track-scroll" id="trackScroll"><div class="track-list">${list}</div></div><div class="music-controls"><div class="now-playing ${isPlaying?'playing':''}" id="mNow"><span class="np-bars"><i></i><i></i><i></i><i></i></span><div class="np-text"><span class="np-title" id="mNowTitle">${tr.title}</span><span class="np-sub" id="mNowSub">${tr.sub}</span></div></div><div><input type="range" id="mSeek" class="glass-slider" min="0" max="${tr.dur||0}" step="0.1" value="${trackPos}" oninput="onSeekIn(this.value)" onchange="onSeekCh(this.value)"><div class="time-row"><span id="mCur">${fmtTime(trackPos)}</span><span id="mDur">${fmtTime(tr.dur)}</span></div></div><div class="transport-row"><button id="mRepeat" class="t-btn side ${repeatMode>0?'on':''}" onclick="cycleRepeat()" aria-label="Повтор" title="Повтор">${repeatMode===2?ICON_REPEAT_ONE:ICON_REPEAT}</button><button class="t-btn" onclick="prevTrack()" aria-label="Назад">${ICON_PREV}</button><button id="mToggle" class="t-btn main" onclick="toggleMusic()" aria-label="Плей/пауза">${isPlaying?ICON_PAUSE:ICON_PLAY}</button><button class="t-btn" onclick="nextTrack()" aria-label="Вперёд">${ICON_NEXT}</button><button class="t-btn side" onclick="randomTrack()" aria-label="Случайный трек" title="Случайная песня">${ICON_SHUFFLE}</button></div><div class="volume-row"><span>Громкость</span><input type="range" class="glass-slider" min="0" max="1" step="0.01" value="${musicVol}" oninput="setVol(this.value)"></div></div><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button><button class="liquid-btn small" onclick="pickSong()">+ Добавить песню</button></div><input type="file" id="songPick" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden onchange="addSongs(this.files)"></div>`;
+    card.innerHTML=`<div class="music-panel"><div class="step-badge">Плеер · ${tracks.length} трека</div><h2 class="music-phrase" id="musicPhrase">${MUSIC_PHRASES[phraseIdx]||MUSIC_PHRASES[0]}</h2><div class="track-scroll" id="trackScroll"><div class="track-list">${list}</div></div><div class="music-controls"><div class="now-playing ${isPlaying?'playing':''}" id="mNow"><span class="np-bars"><i></i><i></i><i></i><i></i></span><div class="np-text"><span class="np-title" id="mNowTitle">${tr.title}</span><span class="np-sub" id="mNowSub">${tr.sub}</span></div></div><div><input type="range" id="mSeek" class="glass-slider" min="0" max="${tr.dur||0}" step="0.1" value="${trackPos}" oninput="onSeekIn(this.value)" onchange="onSeekCh(this.value)"><div class="time-row"><span id="mCur">${fmtTime(trackPos)}</span><span id="mDur">${fmtTime(tr.dur)}</span></div></div><div class="transport-row"><button id="mRepeat" class="t-btn side ${repeatMode>0?'on':''}" onclick="cycleRepeat()" aria-label="Повтор" title="Повтор">${repeatMode===2?ICON_REPEAT_ONE:ICON_REPEAT}</button><button class="t-btn" onclick="prevTrack()" aria-label="Назад">${ICON_PREV}</button><button id="mToggle" class="t-btn main" onclick="toggleMusic()" aria-label="Плей/пауза">${isPlaying?ICON_PAUSE:ICON_PLAY}</button><button class="t-btn" onclick="nextTrack()" aria-label="Вперёд">${ICON_NEXT}</button><button class="t-btn side" onclick="randomTrack()" aria-label="Случайный трек" title="Случайная песня">${ICON_SHUFFLE}</button></div><div class="volume-row"><span>Громкость</span><input type="range" class="glass-slider" min="0" max="1" step="0.01" value="${musicVol}" oninput="setVol(this.value)"></div></div><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button><button class="liquid-btn small" onclick="pickSong()">+ Добавить песню</button></div><input type="file" id="songPick" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden onchange="addSongs(this.files)"></div>`;
     const a=getMp3(tr);if(a&&a.duration)tr.dur=a.duration;
     const sc=document.getElementById('trackScroll');
       if(sc){
         const list=sc.querySelector('.track-list');
         const ghosts=[];
-        if(list&&S.quality!=='low'){
-          for(let gi=0;gi<2;gi++){
-            const gh=document.createElement('div');
-            gh.className='track-ghost';
-            gh.setAttribute('aria-hidden','true');
-            gh.appendChild(list.cloneNode(true));
-            sc.appendChild(gh);
-            ghosts.push(gh);
-          }
-        }
         let lastY=sc.scrollTop,lastT=performance.now(),raf=null,idle=null,smooth=0;
         const clearFx=()=>{
           if(list){list.classList.remove('blurred');list.style.setProperty('--tb','0px')}
@@ -265,6 +276,7 @@ window.openMusicMenu=()=>{
         const act=sc.querySelector('.track-btn.active');
         if(act)act.scrollIntoView({block:'center'});
       }
+    startPhraseRotator();
   });
 };
 let canvas=document.getElementById('topoCanvas');
@@ -288,7 +300,7 @@ document.documentElement.addEventListener('mouseleave',()=>{ptr.in=ptr.dn=false;
 function create2D(cv){
   const ctx=cv.getContext('2d',{alpha:false});
   const low=S.quality==='low';
-  const step=low?19:12;
+  const step=low?19:10;
   let cols,rows,grid;
   const hAt=(x,y,t)=>{const nx=x*.0028,ny=y*.0028;return Math.sin(nx*2+t)*Math.cos(ny*2-t*.8)+Math.sin((nx+ny)*1.6-t*.65)*.6+Math.cos(Math.hypot(nx,ny)*2.3+t*.5)*.45};
   return{
@@ -324,8 +336,10 @@ function create2D(cv){
       }
       if(!low){
         const g=ctx.createRadialGradient(mx,my,0,mx,my,RADIUS*1.1);
-        g.addColorStop(0,dark?'rgba(255,255,255,.05)':'rgba(255,255,255,.5)');
-        g.addColorStop(1,'rgba(0,0,0,0)');
+        // Same RGB with zero alpha at the edge: mixing toward black would
+        // leave a dark halo ring around the pointer glow.
+        g.addColorStop(0,dark?'rgba(255,255,255,.055)':'rgba(255,255,255,.34)');
+        g.addColorStop(1,'rgba(255,255,255,0)');
         ctx.fillStyle=g;ctx.fillRect(mx-RADIUS*1.1,my-RADIUS*1.1,RADIUS*2.2,RADIUS*2.2);
       }
     }
@@ -375,6 +389,7 @@ function prepareReveal(){
 }
 async function transitionCard(renderFn,holdMs=0,makeCompact=false){
   if(busy)return;busy=true;
+  stopPhraseRotator();
   try{
     if(holdMs)await wait(holdMs);
     const startRect=card.getBoundingClientRect();
@@ -396,7 +411,13 @@ async function transitionCard(renderFn,holdMs=0,makeCompact=false){
   }finally{busy=false}
   const inp=document.getElementById('pvzInput');if(inp)inp.focus();
 }
-const menuHTML=`<div class="start-menu"><button class="liquid-btn" onclick="openTests()">Тесты</button><button class="liquid-btn" onclick="openGames()">Игры</button><button class="liquid-btn" onclick="openMusicMenu()">Музыка</button><button class="liquid-btn" onclick="openSettings()">Настройки</button></div>`;
+const MB_ICONS={
+  tests:'<svg viewBox="0 0 24 24"><path d="M12 3.2l1.7 4.3 4.3 1.7-4.3 1.7L12 15.2l-1.7-4.3L6 9.2l4.3-1.7L12 3.2z"/><path d="M18.4 15.1l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9.9-2.2z"/></svg>',
+  games:'<svg viewBox="0 0 24 24"><path d="M7.6 7.2h8.8a4.4 4.4 0 0 1 4.3 3.5l.7 4.1a2.4 2.4 0 0 1-4.1 2.2l-1.6-1.6H8.3L6.7 17a2.4 2.4 0 0 1-4.1-2.2l.7-4.1a4.4 4.4 0 0 1 4.3-3.5z"/><path d="M7.4 10.4v2.6M6.1 11.7h2.6"/><circle cx="16.3" cy="11.2" r=".85" fill="currentColor" stroke="none"/><circle cx="18.2" cy="13.1" r=".85" fill="currentColor" stroke="none"/></svg>',
+  music:'<svg viewBox="0 0 24 24"><path d="M9.4 17.6V6.2l8.2-1.8v9.3"/><circle cx="7.1" cy="18.2" r="2.3"/><circle cx="15.3" cy="16.4" r="2.3"/></svg>',
+  settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.9"/><path d="M12 3.4v2.3M12 18.3v2.3M4.9 12H2.6M21.4 12h-2.3M6.7 6.7 5.1 5.1M18.9 18.9l-1.6-1.6M6.7 17.3l-1.6 1.6M18.9 5.1l-1.6 1.6"/></svg>'
+};
+const menuHTML=`<div class="start-menu"><button class="liquid-btn" onclick="openTests()"><span class="mb-ico">${MB_ICONS.tests}</span><span class="mb-label">Тесты</span></button><button class="liquid-btn" onclick="openGames()"><span class="mb-ico">${MB_ICONS.games}</span><span class="mb-label">Игры</span></button><button class="liquid-btn" onclick="openMusicMenu()"><span class="mb-ico">${MB_ICONS.music}</span><span class="mb-label">Музыка</span></button><button class="liquid-btn" onclick="openSettings()"><span class="mb-ico">${MB_ICONS.settings}</span><span class="mb-label">Настройки</span></button></div>`;
 window.returnToMenu=()=>{
   stopGameLoop();curTest=null;
   transitionCard(()=>{card.innerHTML=menuHTML},0,true);
@@ -408,7 +429,10 @@ const TESTS=[
   {q:'Какое время суток твоё?',o:[['Ночь, когда все спят',0],['Рассвет',3],['Тёплый летний день',1],['Поздний вечер',2]]},
   {q:'Друзья описали бы тебя одним словом:',o:[['Тёплая',2],['Яркая',0],['Глубокая',3],['Лёгкая',1]]},
   {q:'Что тебя заряжает больше всего:',o:[['Музыка в наушниках',3],['Новые места',0],['Близкие люди',2],['Красивый закат',1]]},
-  {q:'Твой стиль в одежде:',o:[['Уютное и мягкое',2],['Чёрное и стильное',0],['Светлое и нежное',1],['Что-то странное и интересное',3]]}
+  {q:'Твой стиль в одежде:',o:[['Уютное и мягкое',2],['Чёрное и стильное',0],['Светлое и нежное',1],['Что-то странное и интересное',3]]},
+  {q:'Как ты относишься к вниманию?',o:[['Люблю быть в центре',0],['Лучше один на один',2],['Спокойно, но не люблю',3],['Приятно, если по-доброму',1]]},
+  {q:'Твой любимый напиток вечером:',o:[['Что-то тёплое и простое',2],['Кофе, даже ночью',0],['Вода, ничего лишнего',3],['Что-то вкусное и сладкое',1]]},
+  {q:'Что ты делаешь, когда грустно:',o:[['Слушаю музыку громче',3],['Пишу кому-то',2],['Иду гулять одна',0],['Прячусь и жду',1]]}
  ],
  res:[
   {t:'Ночная',d:'Твоя энергия включается, когда мир затихает. Ты чувствуешь себя живой именно в тишине, когда можно думать, слушать и быть собой без чужих глаз. В этом твоя сила.'},
@@ -422,7 +446,10 @@ const TESTS=[
   {q:'Какая песня зацепит тебя сильнее?',o:[['Та, от которой мурашки',0],['Та, где текст прямо про тебя',2],['Та, под которую можно танцевать',3],['Та, под которую можно просто смотреть в окно',1]]},
   {q:'Твой плейлист — это:',o:[['Эмоциональные качели',0],['Одно настроение надолго',1],['Смесь всего подряд',3],['Тщательно подобранные треки',2]]},
   {q:'Что делаешь с любимым треком?',o:[['Слушаю на повтор 50 раз',2],['Отправляю тому, кому важно',3],['Ставлю громко везде',0],['Сохраняю в избранное и молча кайфую',1]]},
-  {q:'Музыка для тебя — это:',o:[['Способ понять себя',2],['Воспоминания',1],['Энергия и драйв',0],['Воздух, без которого никак',3]]}
+  {q:'Музыка для тебя — это:',o:[['Способ понять себя',2],['Воспоминания',1],['Энергия и драйв',0],['Воздух, без которого никак',3]]},
+  {q:'Ты поёшь вместе с треком?',o:[['Всегда, если никто не слышит',2],['Только припев',1],['Никогда',3],['Громко и не стесняясь',0]]},
+  {q:'Старая песня из детства:',o:[['Сразу возвращает в прошлое',1],['Слушаю с улыбкой',2],['Не включаю, больно',3],['Не помню таких',0]]},
+  {q:'Новый трек от любимого артиста:',o:[['Слушаю сразу и весь день',0],['Жду подходящего момента',2],['Слушаю один раз и откладываю',3],['Смотрю, что скажут другие',1]]}
  ],
  res:[
   {t:'Драма и глубина',d:'Ты слушаешь не музыку, а свои чувства. Тебе важно, чтобы трек попадал прямо в грудину и называл вещи своими именами. Именно поэтому твоя музыка такая настоящая.'},
@@ -436,7 +463,10 @@ const TESTS=[
   {q:'В большой компании ты:',o:[['Центр внимания',0],['Тихо стою с своим человеком',2],['Наблюдаю и кайфую',3],['Запускаю всех в танцы',1]]},
   {q:'Что для тебя предательство?',o:[['Слишком много вариантов',3],['Если соврали',0],['Если предали ради выгоды',1],['Ничего не прощаю',2]]},
   {q:'Сколько друзей у тебя на самом деле нужно?',o:[['Один, но настоящий',2],['Пара близких',1],['Много, но поверхностно',0],['Никого не нужно',3]]},
-  {q:'Как ты проявляешь любовь к другу?',o:[['Помогаю делом',0],['Помню всё важное',2],['Шучу и подкалываю',1],['Просто всегда рядом',3]]}
+  {q:'Как ты проявляешь любовь к другу?',o:[['Помогаю делом',0],['Помню всё важное',2],['Шучу и подкалываю',1],['Просто всегда рядом',3]]},
+  {q:'Друг рассказал чужой секрет. Ты:',o:[['Забуду сразу',2],['Расскажу только самому близкому',0],['Не стану слушать такое',1],['Промолчу и запомню',3]]},
+  {q:'Тебе нужно побыть одной:',o:[['Просто исчезаю на день',2],['Говорю прямо',1],['Придумываю отговорку',0],['Молчу и терплю',3]]},
+  {q:'Дружба на расстоянии:',o:[['Не для меня',0],['Работает, если есть доверие',2],['Сложно, но можно',1],['Спокойно, я так живу',3]]}
  ],
  res:[
   {t:'Ты — опора',d:'На тебя можно положиться всегда. Ты та, кто приезжает, звонит и решает проблемы, а не просто сочувствует. Это редкое качество, и его ценят по-настоящему.'},
@@ -450,7 +480,10 @@ const TESTS=[
   {q:'Ты боишься влюбляться?',o:[['Да, потому что больно',2],['Нет, я смелая',0],['Больше не боюсь',1],['Никогда не думала об этом',3]]},
   {q:'Как ты показываешь чувства?',o:[['Забочусь',2],['Говорю прямо',0],['Мелочами и вниманием',1],['Не показываю, но чувствую',3]]},
   {q:'Что для тебя измена?',o:[['Только физическая',1],['Даже мысль о ней',2],['Если перестали любить',0],['Зависит от человека',3]]},
-  {q:'Твоя мечта об отношениях:',o:[['Дом, тепло, свой человек',2],['Чтобы кружило голову',0],['Чтобы понимали и уважали',3],['Просто чтобы было по-настоящему',1]]}
+  {q:'Твоя мечта об отношениях:',o:[['Дом, тепло, свой человек',2],['Чтобы кружило голову',0],['Чтобы понимали и уважали',3],['Просто чтобы было по-настоящему',1]]},
+  {q:'Ревность для тебя:',o:[['Показатель любви',0],['Недопустима',3],['Немного можно',1],['Спокойно отношусь',2]]},
+  {q:'Первый шаг:',o:[['Сделаю сама',0],['Жду, пока он сделает',2],['Намекну',1],['Мне всё равно',3]]},
+  {q:'Ты готова к отношениям сейчас?',o:[['Да, очень',0],['Не знаю',2],['Нет, мне хорошо одной',3],['Хочу, но боюсь',1]]}
  ],
  res:[
   {t:'Смелая',d:'Ты идёшь в чувства открыто и не боишься быть уязвимой. Это самая красивая часть тебя — такие люди любят по-настоящему, а не наполовину.'},
@@ -464,7 +497,10 @@ const TESTS=[
   {q:'Куда хочешь пойти?',o:[['Новое место в городе',0],['К воде или в парк',3],['Никуда',2],['К друзьям',1]]},
   {q:'Что на твоей полке рядом с кроватью?',o:[['Книга',3],['Что-то красивое для настроения',1],['Телефон и наушники',0],['Ничего, я сплю в пустоте',2]]},
   {q:'Что делает день идеальным?',o:[['Ничего не надо',2],['Встреча с важным человеком',1],['Новые впечатления',0],['Тишина и музыка',3]]},
-  {q:'Твой стиль отдыха в целом:',o:[['Активный',0],['Комфортный',2],['Атмосферный',1],['Внутренний',3]]}
+  {q:'Твой стиль отдыха в целом:',o:[['Активный',0],['Комфортный',2],['Атмосферный',1],['Внутренний',3]]},
+  {q:'Выходной закончился, а ты:',o:[['Готова к неделе',0],['Хочу ещё один',2],['Не заметила, как прошёл',1],['Отдохнула внутри',3]]},
+  {q:'Идеальная погода для прогулки:',o:[['Яркое солнце',0],['Пасмурно и прохладно',2],['Дождь',3],['Что-то мягкое и нейтральное',1]]},
+  {q:'Ты выходишь из дома:',o:[['Сразу, как решила',0],['Собираюсь долго',1],['Только если есть повод',3],['Когда захочется',2]]}
  ],
  res:[
   {t:'Исследователь',d:'Тебе нужны новые места, новые звуки, новые люди. Скучно тебе невозможно, и ты это знаешь. Мир тебе интересен, и это классно.'},
@@ -478,20 +514,143 @@ const TESTS=[
   {q:'Что тебя бесит больше всего?',o:[['Когда врут',0],['Когда не уважают',3],['Когда глупо себя ведут',1],['Когда торопят',2]]},
   {q:'Как ты реагируешь на стресс?',o:[['Замолкаю и ухожу',3],['Говорю всё сразу',0],['Шучу, чтобы не плакать',1],['Плачу и потом становлюсь сильнее',2]]},
   {q:'Твоя цель на сейчас:',o:[['Разобраться в себе',3],['Достичь конкретного',0],['Быть счастливой',1],['Чтобы все были хорошо',2]]},
-  {q:'Какая ты в конфликте?',o:[['Иду напролом',0],['Ухожу, чтобы не наговорить',3],['Пытаюсь договориться',2],['Отшучиваюсь',1]]}
+  {q:'Какая ты в конфликте?',o:[['Иду напролом',0],['Ухожу, чтобы не наговорить',3],['Пытаюсь договориться',2],['Отшучиваюсь',1]]},
+  {q:'Тебе сделали замечание. Ты:',o:[['Сразу отвечаю',0],['Думаю над этим',1],['Замолкаю и ухожу в себя',3],['Слушаю и делаю по-своему',2]]},
+  {q:'Что ты делаешь с чужим мнением?',o:[['Отстаиваю своё',0],['Слушаю, но решаю сама',1],['Долго переживаю',2],['Спокойно принимаю разное',3]]},
+  {q:'Тебя сложно переубедить?',o:[['Очень сложно',0],['Смотря в чём',1],['Легко, если аргументы',3],['Зависит от человека',2]]}
  ],
  res:[
   {t:'Лидер',d:'Ты не умеешь отступать и не ждёшь, пока кто-то сделает за тебя. Тебя сложно сломать, а если сломали — ты собираешь себя обратно сильнее.'},
   {t:'Живая',d:'Ты умеешь быть честной даже когда это неудобно. Твоя энергия заразительная, а твои шутки спасают не один вечер.'},
   {t:'Тёплая',d:'Ты ставишь людей выше себя и умеешь слышать. Это делает тебя тем человеком, к которому идут, когда тяжело. И это большая сила.'},
   {t:'Умная',d:'Ты анализируешь, чувствуешь подтекст и видишь людей насквозь. Иногда это утомляет, но именно поэтому тебя так хорошо видно насквозь в ответ.'}
+ ]},
+{icon:'🌃',title:'Кто ты в 3 часа ночи?',sub:'твоя ночная версия',
+ qs:[
+  {q:'3:00. Ты не спишь, потому что:',o:[['Думаю о жизни',3],['Смотрю что-то и не могу остановиться',1],['Переписываюсь с кем-то важным',2],['Просто не хочу спать',0]]},
+  {q:'Что первым делом откроешь в телефоне?',o:[['Музыку',2],['Соцсети',1],['Заметки и мысли',3],['Ничего, лежу в темноте',0]]},
+  {q:'Твои мысли в это время:',o:[['Обо всём сразу',3],['О людях',2],['О будущем',1],['Ни о чём, приятная пустота',0]]},
+  {q:'Захотелось есть. Что берёшь?',o:[['Что-то сладкое',1],['Чай или воду',3],['Всё, что найду',0],['Ничего, лень вставать',2]]},
+  {q:'Что тебя держит awake?',o:[['Тревога',3],['Вдохновение',0],['Скука',1],['Привычка',2]]},
+  {q:'Если бы кто-то написал в 3 ночи:',o:[['Ответила бы сразу',0],['Ответила, если близкий',2],['Прочитала и уснула',1],['Отключила бы звук',3]]},
+  {q:'Твой ночной свет:',o:[['Экран телефона',1],['Гирлянда или лампа',2],['Только город за окном',3],['Полная темнота',0]]},
+  {q:'Ночь для тебя — это:',o:[['Время побыть собой',3],['Время для творчества',0],['Побег от дня',2],['Просто время',1]]},
+  {q:'Как ты обычно засыпаешь?',o:[['Когда уже не могу',0],['Под музыку или подкаст',1],['С мыслями о хорошем',2],['Резко, как выключили',3]]}
+ ],
+ res:[
+  {t:'Ночной мыслитель',d:'Ночь — твоё личное пространство. Именно в тишине ты наконец слышишь себя и разбираешь то, что днём не успевала почувствовать. Это не бессонница, это твоё время.'},
+  {t:'Ночной романтик',d:'Ты любишь ночь за атмосферу: свет, музыка, переписки, в которых больше честности, чем днём. Ты умеешь превращать обычную ночь в маленькое кино.'},
+  {t:'Ночной беглец',d:'Ты не спишь, потому что день был слишком громким. Ночь для тебя — пауза, где никто ничего не требует. И это честный способ восстановиться.'},
+  {t:'Ночной созерцатель',d:'Ты не страдаешь и не философствуешь — ты просто живёшь в своём ритме. Тебе хорошо в тишине и в собственном темпе, и это редкое спокойствие.'}
+ ]},
+{icon:'🪢',title:'Твой тип привязанности',sub:'как ты привязываешься к людям',
+ qs:[
+  {q:'Человек, который тебе нравится, долго не отвечает. Ты:',o:[['Придумываю худшее',3],['Спокойно жду',1],['Пишу ещё раз',0],['Отвлекаю себя',2]]},
+  {q:'Когда становится слишком близко:',o:[['Хочется отойти',3],['Хочется ещё ближе',0],['Начинаю шутить и уходить от темы',1],['Смотрю, что будет',2]]},
+  {q:'Тебе важно слышать «я тебя люблю»:',o:[['Постоянно',0],['Иногда, по делу',2],['Лучше делом, не словами',1],['Не особо',3]]},
+  {q:'Если человек уходит из твоей жизни:',o:[['Долго не отпускает',3],['Быстро отпускаю',0],['Делаю вид, что всё равно',1],['Анализирую, что было не так',2]]},
+  {q:'В ссоре ты:',o:[['Исчезаю',3],['Догоняю и решаю сразу',0],['Жду, пока он первый',1],['Говорю много и путано',2]]},
+  {q:'Тебе сложнее всего:',o:[['Просить о помощи',2],['Быть одной',3],['Говорить о чувствах',1],['Доверять',0]]},
+  {q:'Близкий человек занят и не пишет весь день. Внутри:',o:[['Тревога',3],['Ничего, у него своя жизнь',1],['Обида',2],['Свобода',0]]},
+  {q:'Твой способ любить:',o:[['Быть рядом всегда',0],['Заботиться молча',2],['Держать дистанцию',3],['Отдавать всё',1]]}
+ ],
+ res:[
+  {t:'Надёжная',d:'Ты умеешь быть близко и не терять себя. Тебе не страшно просить и не страшно отпускать. Это самая спокойная и самая устойчивая форма привязанности.'},
+  {t:'Тревожная',d:'Ты любишь сильно и внимательно следишь за каждым сигналом. Тебе нужно больше подтверждений, чем другим, — и это не слабость, а потребность, которую можно научиться озвучивать.'},
+  {t:'Избегающая',d:'Тебе нужно пространство, чтобы дышать. Близость для тебя — не про слияние, а про доверие на расстоянии. Ты не холодная, ты просто осторожная.'},
+  {t:'Осторожная',d:'Ты долго присматриваешься, прежде чем впустить. Внутри много чувств, но наружу выходит мало. Когда доверяешь — отдаёшься целиком.'}
+ ]},
+{icon:'🎨',title:'Какая у тебя эстетика?',sub:'твой визуальный вкус',
+ qs:[
+  {q:'Какая картинка тебе ближе?',o:[['Мягкий свет и плёнка',2],['Строгий минимализм',1],['Ночной город и неон',0],['Тёплый беспорядок',3]]},
+  {q:'Твой любимый цвет в интерьере:',o:[['Белый и дерево',1],['Чёрный и серый',0],['Пастель',2],['Тёплые землистые',3]]},
+  {q:'Что тебя цепляет в фото?',o:[['Атмосфера и свет',2],['Геометрия',1],['Цвет и контраст',0],['Живые детали',3]]},
+  {q:'Твоя комната скорее:',o:[['Идеальный порядок',1],['Творческий хаос',3],['Минимум вещей',0],['Много мелочей и памяти',2]]},
+  {q:'Какой стиль одежды тебе нравится:',o:[['Оверсайз и комфорт',3],['Строгий и чистый',1],['Тёмный и дерзкий',0],['Нежный и романтичный',2]]},
+  {q:'Твой идеальный вечер по картинке:',o:[['Свечи и вино',2],['Городские огни',0],['Плед и книги',3],['Пустая студия и свет',1]]},
+  {q:'Что тебя раздражает в дизайне:',o:[['Слишком ярко',1],['Слишком пусто',3],['Слишком обычно',0],['Слишком холодно',2]]},
+  {q:'Какой звук подходит твоей эстетике:',o:[['Дождь и винил',2],['Синтезаторы',0],['Тишина',1],['Разговоры на кухне',3]]},
+  {q:'Твой стиль в одном слове:',o:[['Спокойный',1],['Тёплый',3],['Резкий',0],['Мечтательный',2]]}
+ ],
+ res:[
+  {t:'Тихий минимализм',d:'Ты любишь чистое, светлое и продуманное. Тебе важны воздух, порядок и одна правильная деталь вместо десяти лишних. Твоя эстетика — это спокойствие.'},
+  {t:'Тёплый уют',d:'Твоя эстетика — про людей, свет, кружки, пледы и следы жизни. Тебе важнее, чтобы было тепло и по-настоящему, чем идеально и стерильно.'},
+  {t:'Ночной контраст',d:'Тебя тянет к тёмному, резкому и выразительному. Ты видишь красоту в контрастах и не боишься сильных решений. Твоя эстетика запоминается.'},
+  {t:'Мягкая плёнка',d:'Ты любишь размытость, свет и ощущение воспоминания. Тебе важно не «идеально», а «как чувствуется». Твоя эстетика — это настроение, а не правило.'}
+ ]},
+{icon:'⚡',title:'Твоя суперсила',sub:'что у тебя получается лучше всего',
+ qs:[
+  {q:'Друзья зовут тебя, когда:',o:[['Нужно выговориться',2],['Нужен план',1],['Нужно поднять настроение',0],['Нужно, чтобы кто-то просто был рядом',3]]},
+  {q:'Что тебе даётся легче всего:',o:[['Понять человека',2],['Сделать красиво',1],['Начать первой',0],['Выдержать и не сломаться',3]]},
+  {q:'Твоя реакция на хаос:',o:[['Собираюсь и действую',1],['Замолкаю',3],['Начинаю шутить',0],['Чувствую и проживаю',2]]},
+  {q:'Что ты делаешь лучше других:',o:[['Замечаю детали',2],['Держу слово',1],['Заряжаю людей',0],['Терплю',3]]},
+  {q:'Тебе легко:',o:[['Учить других',1],['Утешать',2],['Знакомиться',0],['Оставаться собой',3]]},
+  {q:'Твоя сила в том, что ты:',o:[['Честная',1],['Внимательная',2],['Смелая',0],['Стойкая',3]]},
+  {q:'В сложный момент ты:',o:[['Ищешь решение',1],['Плачешь и отпускает',2],['Идёшь вперёд',0],['Просто держишься',3]]},
+  {q:'Люди ценят в тебе:',o:[['Искренность',2],['Надёжность',1],['Энергию',0],['Силу',3]]},
+  {q:'Если бы у тебя была суперсила, ты бы выбрала:',o:[['Понимать людей',2],['Исполнять желания',1],['Вдохновлять',0],['Не чувствовать боль',3]]}
+ ],
+ res:[
+  {t:'Ты — свет',d:'Ты умеешь зажигать и поднимать. Люди рядом с тобой чувствуют себя легче и смелее. Это не про громкость, а про внутреннюю энергию, которая передаётся.'},
+  {t:'Ты — разум',d:'Ты видишь структуру там, где другие видят хаос. Ты умеешь планировать, разбирать и доводить до конца. Твоя сила — ясность.'},
+  {t:'Ты — сердце',d:'Ты чувствуешь людей глубже, чем они говорят. Ты замечаешь то, что другие пропускают, и умеешь быть рядом так, как нужно. Это редкий дар.'},
+  {t:'Ты — стойкость',d:'Ты выдерживаешь то, что других ломает. Ты не жалуешься и не сдаёшься, и именно поэтому ты доходишь туда, куда другие не доходят.'}
+ ]},
+{icon:'🔄',title:'Как ты переживаешь перемены?',sub:'твоё отношение к новому',
+ qs:[
+  {q:'Планы резко поменялись. Ты:',o:[['Злюсь',3],['Легко подстраиваюсь',0],['Нервничаю, но иду',2],['Жду, что будет',1]]},
+  {q:'Новое место, новые люди:',o:[['Интересно',0],['Стресс',3],['Сначала тяжело, потом норм',2],['Смотрю по настроению',1]]},
+  {q:'Ты любишь перемены:',o:[['Да, они двигают',0],['Нет, мне нужна стабильность',3],['Дозированно',2],['Только если я их выбрала',1]]},
+  {q:'Когда всё меняется, ты:',o:[['Ищу опору в людях',2],['Держусь за привычное',3],['Иду вперёд',0],['Наблюдаю',1]]},
+  {q:'Новая работа или учёба:',o:[['Волнуюсь',2],['Хочу скорее начать',0],['Боюсь',3],['Спокойно',1]]},
+  {q:'Что тебе сложнее всего отпустить:',o:[['Людей',2],['Привычки',3],['Идеи о будущем',1],['Ничего',0]]},
+  {q:'Изменения в тебе самом(ой):',o:[['Принимаю',0],['Сопротивляюсь',3],['Замечаю поздно',2],['Изучаю',1]]},
+  {q:'Твой девиз:',o:[['Всё к лучшему',0],['Лучше синица в руках',3],['Шаг за шагом',2],['Посмотрим',1]]}
+ ],
+ res:[
+  {t:'Двигатель',d:'Ты любишь движение и не боишься нового. Перемены тебя будят, а не пугают. Ты быстро находишься в новой реальности и тянешь за собой других.'},
+  {t:'Наблюдатель',d:'Ты не бросаешься в новое, но и не бежишь от него. Тебе нужно время, чтобы понять и принять. И когда понимаешь — адаптируешься спокойно и надёжно.'},
+  {t:'Осторожная',d:'Тебе нужна опора и предсказуемость, и это нормально. Ты не против перемен, но хочешь, чтобы они были постепенными и с понятными правилами.'},
+  {t:'Хранитель',d:'Ты ценишь стабильность и верность привычному. Перемены для тебя — это потеря, а не приключение. Твоя сила в глубине, а не в скорости.'}
+ ]},
+{icon:'🕯️',title:'Что тебе нужно прямо сейчас?',sub:'честный чек-ин',
+ qs:[
+  {q:'Как ты себя чувствуешь этим вечером?',o:[['Устала',2],['Спокойно',3],['Напряжённо',1],['Хочется движения',0]]},
+  {q:'Чего тебе не хватает?',o:[['Сна',2],['Тепла',3],['Ясности',1],['Впечатлений',0]]},
+  {q:'О чём ты думаешь чаще всего:',o:[['О будущем',1],['О людях',3],['О делах',2],['О себе',0]]},
+  {q:'Что бы ты сделала, если бы всё можно:',o:[['Уехала',0],['Уснула на неделю',2],['Обняла кого-то',3],['Навела порядок',1]]},
+  {q:'Твоё тело сейчас:',o:[['Напряжено',1],['Устало',2],['В порядке',3],['Хочет бежать',0]]},
+  {q:'Что ты откладываешь:',o:[['Отдых',2],['Разговор',3],['Решение',1],['Ничего',0]]},
+  {q:'Тебе нужнее:',o:[['Тишина',2],['Поддержка',3],['План',1],['Свобода',0]]},
+  {q:'Что бы тебя порадовало прямо сейчас:',o:[['Что-то вкусное',1],['Сообщение от близкого',3],['Новая идея',0],['Тихий вечер',2]]},
+  {q:'Как часто ты спрашиваешь себя «как я»:',o:[['Почти никогда',2],['Иногда',1],['Часто',3],['Постоянно',0]]},
+  {q:'Твой следующий шаг:',o:[['Отдохнуть',2],['Поговорить',3],['Начать',0],['Разобраться',1]]}
+ ],
+ res:[
+  {t:'Отдых',d:'Тебе нужно остановиться. Не «ещё немного потерпеть», а по-настоящему выдохнуть: сон, тишина, ничего не обязана. Ты не ленишься — ты восстанавливаешься.'},
+  {t:'Ясность',d:'Тебе нужно понять, чего ты хочешь и что происходит. Не спеши решать — сначала честно ответь себе на пару вопросов. Ясность вернёт тебе опору.'},
+  {t:'Тепло',d:'Тебе нужен человек. Не совет, не план, а присутствие: обнять, поговорить, почувствовать, что ты не одна. Позволь себе попросить это.'},
+  {t:'Свобода',d:'Тебе нужно пространство и немного нового. Ты устала от рамок и ожиданий. Разреши себе сделать что-то только для себя — без объяснений.'}
  ]}
 ];
 let curTest=null,testStep=0,testScores=[];
+let testsPage=0;
+const TESTS_PER_PAGE=6;
 window.openTests=()=>{stopGameLoop();curTest=null;transitionCard(renderTestList)};
 function renderTestList(){
-  card.innerHTML=`<div><div class="step-badge">Тесты</div><h2>Что проходим?</h2><div class="options">${TESTS.map((t,i)=>`<button class="option-btn" onclick="startTest(${i})"><span class="opt-title">${t.icon}&nbsp; ${t.title}</span><span class="opt-sub">${t.sub}</span></button>`).join('')}</div><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
+  const pages=Math.ceil(TESTS.length/TESTS_PER_PAGE);
+  if(testsPage>=pages)testsPage=pages-1;
+  if(testsPage<0)testsPage=0;
+  const from=testsPage*TESTS_PER_PAGE,slice=TESTS.slice(from,from+TESTS_PER_PAGE);
+  const items=slice.map((t,i)=>`<button class="option-btn" onclick="startTest(${from+i})"><span class="opt-title">${t.icon}&nbsp; ${t.title}</span><span class="opt-sub">${t.sub} · ${t.qs.length} вопросов</span></button>`).join('');
+  const pager=pages>1?`<div class="final-actions" style="margin-top:12px"><button class="liquid-btn small" onclick="testsPageGo(-1)" ${testsPage===0?'disabled style="opacity:.35"':''}>← Назад</button><span class="s-val" style="align-self:center">${testsPage+1} / ${pages}</span><button class="liquid-btn small" onclick="testsPageGo(1)" ${testsPage>=pages-1?'disabled style="opacity:.35"':''}>Дальше →</button></div>`:'';
+  card.innerHTML=`<div><div class="step-badge">Тесты · ${TESTS.length} шт</div><h2>Что проходим?</h2><div class="options">${items}</div>${pager}<div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
 }
+window.testsPageGo=d=>{
+  if(busy)return;
+  testsPage+=d;
+  transitionCard(renderTestList);
+};
 window.startTest=i=>{curTest=TESTS[i];testStep=0;testScores=[];transitionCard(renderTestQ)};
 function renderTestQ(){
   const t=curTest,n=t.qs.length;
@@ -518,10 +677,11 @@ function syncSegs(){
 }
 function syncBgLock(){
   const g=document.getElementById('bgGroup');if(!g)return;
-  g.classList.toggle('locked',isPlaying);
-  g.querySelectorAll('input').forEach(el=>{el.disabled=isPlaying});
+  // Only the speed slider follows the music automatically; lines and colour stay editable.
+  const sr=document.getElementById('speedRow');
+  if(sr){sr.classList.toggle('locked',isPlaying);sr.querySelectorAll('input').forEach(el=>{el.disabled=isPlaying})}
   const badge=document.getElementById('bgAuto');
-  if(badge)badge.textContent=isPlaying?'AUTO · фон реагирует на музыку':'Ручная настройка';
+  if(badge)badge.textContent=isPlaying?'AUTO · скорость следует за музыкой':'Ручная настройка';
   const vs=document.getElementById('vSpeed'),vl=document.getElementById('vLines'),vc=document.getElementById('vColor');
   if(vs)vs.textContent=Math.round(S.bgSpeed*100)+'%';
   if(vl)vl.textContent=S.lines+' шт';
@@ -541,14 +701,30 @@ window.paintSliders=()=>{
 window.setLineColor=c=>{S.lineColor=c;saveSettings();syncBgLock()};
 window.openSettings=()=>{
   transitionCard(()=>{
-    card.innerHTML=`<div><div class="step-badge">Настройки</div><h2>Внешний вид</h2><div class="s-group"><div class="s-row"><span>Тема</span><div class="seg" id="segTheme"><button data-v="light" onclick="setTheme('light')">Светлая</button><button data-v="dark" onclick="setTheme('dark')">Тёмная</button></div></div><div class="s-row"><span>Графика<div class="s-val" style="font-size:.68rem;margin-top:3px">высокая — рекомендуется</div></span><div class="seg" id="segQual"><button data-v="low" onclick="setQuality('low')">Низкая</button><button data-v="high" onclick="setQuality('high')">Высокая</button></div></div></div><p class="game-hint" style="margin:2px 0 14px">Высокая графика — детализированные линии фона, размытие стекла, зеркальные блики и прорисованные игры. Низкая — максимально плавно и экономно.</p><div class="s-group" id="bgGroup"><div class="s-row s-col"><div class="s-head"><span>Скорость фона</span><span class="s-val" id="vSpeed">100%</span></div><div class="s-slider"><input type="range" class="glass-slider" min="0.25" max="2.5" step="0.05" value="${S.bgSpeed}" oninput="setBgSpeed(this.value)"></div></div><div class="s-row s-col"><div class="s-head"><span>Количество линий</span><span class="s-val" id="vLines">${S.lines} шт</span></div><div class="s-slider"><input type="range" class="glass-slider" min="4" max="20" step="1" value="${S.lines}" oninput="setLines(this.value)"></div></div><div class="s-row s-col"><div class="s-head"><span>Цвет линий</span><span class="s-val" id="vColor">${COLOR_LABEL[S.lineColor]||''}</span></div><div class="sw-row"><button class="sw" data-c="white" style="background:linear-gradient(135deg,#fff,#1c1c1e)" onclick="setLineColor('white')" aria-label="Моно"></button><button class="sw" data-c="ice" style="background:#96cdff" onclick="setLineColor('ice')" aria-label="Лёд"></button><button class="sw" data-c="violet" style="background:#c396ff" onclick="setLineColor('violet')" aria-label="Фиалка"></button><button class="sw" data-c="mint" style="background:#78f0c8" onclick="setLineColor('mint')" aria-label="Мята"></button><button class="sw" data-c="ember" style="background:#ffa578" onclick="setLineColor('ember')" aria-label="Янтарь"></button><button class="sw rainbow" data-c="rainbow" onclick="setLineColor('rainbow')" aria-label="Радуга"></button></div></div><div class="s-row"><span class="auto-badge" id="bgAuto">Ручная настройка</span></div></div><p class="game-hint" style="margin-top:2px">Пока играет музыка, скорость и линии переходят в авто-режим: чем громче трек, тем быстрее движется фон. Поставь на паузу — вернёшь ручные настройки.</p><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
+    card.innerHTML=`<div><div class="step-badge">Настройки</div><h2>Внешний вид</h2><div class="s-group"><div class="s-row"><span>Тема</span><div class="seg" id="segTheme"><button data-v="light" onclick="setTheme('light')">Светлая</button><button data-v="dark" onclick="setTheme('dark')">Тёмная</button></div></div><div class="s-row"><span>Графика<div class="s-val" style="font-size:.68rem;margin-top:3px">высокая — рекомендуется</div></span><div class="seg" id="segQual"><button data-v="low" onclick="setQuality('low')">Низкая</button><button data-v="high" onclick="setQuality('high')">Высокая</button></div></div></div><p class="game-hint" style="margin:2px 0 14px">Высокая графика — детализированные линии фона, размытие стекла, зеркальные блики и прорисованные игры. Низкая — максимально плавно и экономно.</p><div class="s-group" id="bgGroup"><div class="s-row s-col" id="speedRow"><div class="s-head"><span>Скорость фона</span><span class="s-val" id="vSpeed">100%</span></div><div class="s-slider"><input type="range" class="glass-slider" min="0.25" max="2.5" step="0.05" value="${S.bgSpeed}" oninput="setBgSpeed(this.value)"></div></div><div class="s-row s-col"><div class="s-head"><span>Количество линий</span><span class="s-val" id="vLines">${S.lines} шт</span></div><div class="s-slider"><input type="range" class="glass-slider" min="4" max="20" step="1" value="${S.lines}" oninput="setLines(this.value)"></div></div><div class="s-row s-col"><div class="s-head"><span>Цвет линий</span><span class="s-val" id="vColor">${COLOR_LABEL[S.lineColor]||''}</span></div><div class="sw-row"><button class="sw" data-c="white" style="background:linear-gradient(135deg,#fff,#1c1c1e)" onclick="setLineColor('white')" aria-label="Моно"></button><button class="sw" data-c="ice" style="background:#96cdff" onclick="setLineColor('ice')" aria-label="Лёд"></button><button class="sw" data-c="violet" style="background:#c396ff" onclick="setLineColor('violet')" aria-label="Фиалка"></button><button class="sw" data-c="mint" style="background:#78f0c8" onclick="setLineColor('mint')" aria-label="Мята"></button><button class="sw" data-c="ember" style="background:#ffa578" onclick="setLineColor('ember')" aria-label="Янтарь"></button><button class="sw rainbow" data-c="rainbow" onclick="setLineColor('rainbow')" aria-label="Радуга"></button></div></div><div class="s-row"><span class="auto-badge" id="bgAuto">Ручная настройка</span></div></div><p class="game-hint" style="margin-top:2px">Пока играет музыка, скорость фона подстраивается сама: чем громче трек, тем быстрее. Цвет и количество линий можно менять в любой момент. Поставь на паузу — вернёшь ручную скорость.</p><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
     syncSegs();syncBgLock();paintSliders();
+  });
+};
+const UPDATES=[
+  {b:'Новая игра',d:'Бласт — перетаскивай фигуры и собирай линии. Заходит на ура.'},
+  {b:'Больше тестов',d:'Добавили 6 новых тестов, всего теперь 12. Вопросов стало больше — ответы точнее.'},
+  {b:'Музыка',d:'Вместо «Атмосферы» теперь тёплые фразы, которые плавно меняются.'},
+  {b:'Фон',d:'Цвет и количество линий можно менять даже когда играет музыка.'},
+  {b:'Меню',d:'Кнопки стали приятнее, с иконками и мягкими анимациями.'},
+  {b:'Графика',d:'На высокой графике всё ещё красивее и плавнее, на низкой — так же легко.'},
+  {b:'Обновления',d:'Маленькая кнопка внизу справа — тут всегда будет список нового.'}
+];
+window.openUpdates=()=>{
+  stopGameLoop();
+  transitionCard(()=>{
+    card.innerHTML=`<div><div class="step-badge">Что нового</div><div class="upd-ver">Версия 1.1</div><div class="upd-date">13 декабря 2026 · первое большое обновление</div><div class="upd-list">${UPDATES.map(u=>`<div class="upd-item"><span class="upd-dot"></span><span><b>${u.b}.</b> ${u.d}</span></div>`).join('')}</div><p class="game-hint" style="margin:0 0 12px">Обновления каждый день в 00:00 — новые песни и улучшения.</p><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
   });
 };
 const GAMES={
   g2048:{title:"2048",sub:"соединяй плитки, собери 2048",best:"ekb_2048_best"},
   flappy:{title:"Птица",sub:"перед стартом отсчёт 3-2-1, тап или пробел — взмах",best:"ekb_flappy_best"},
-  tetris:{title:"Тетрис",sub:"собирай линии, не дай стакану заполниться",best:"ekb_tetris_best"}
+  tetris:{title:"Тетрис",sub:"собирай линии, не дай стакану заполниться",best:"ekb_tetris_best"},
+  blast:{title:"Бласт",sub:"перетаскивай фигуры и собирай линии",best:"ekb_blast_best"}
 };
 const MODES={
   flappy:[
@@ -592,7 +768,7 @@ window.startGame=(id,mode)=>{
   }
   transitionCard(()=>{
     card.innerHTML=`<div class="game-header"><div class="game-stat">Счёт: <strong id="gScore">0</strong></div><div class="game-stat">Рекорд: <strong id="gBest">${getBest(g.best)}</strong></div></div><div class="game-viewport" id="gameViewport"><canvas id="miniGameCanvas"></canvas><div class="game-overlay" id="gameOverlay"><h3 id="gOverTitle"></h3><p id="gOverSub"></p><button class="liquid-btn small" onclick="restartMiniGame()">Ещё раз</button></div></div><div class="game-footer"><span class="game-hint">${g.sub}</span><button class="liquid-btn small" onclick="openGames()">К играм</button></div>`;
-    ({g2048:init2048,flappy:initFlappy,tetris:initTetris})[id](mode);
+    ({g2048:init2048,flappy:initFlappy,tetris:initTetris,blast:initBlast})[id](mode);
   });
 };
 function gameCore(onResize){
@@ -1098,6 +1274,304 @@ function initTetris(mode){
     ctx.fillStyle=dark?'#fff':'#1c1c1e';
     ctx.font=`700 ${Math.max(11,Math.min(20,cell*.95))}px Unbounded,Inter,sans-serif`;
     ctx.fillText(String(lines),px+pw/2,ly+cell*1.6);
+    gameAnimId=requestAnimationFrame(loop);
+  }
+  gameAnimId=requestAnimationFrame(loop);
+}
+function initBlast(){
+  let gw=0,gh=0;
+  const C=gameCore((w,h)=>{gw=w;gh=h;layout()});if(!C)return;
+  const {ctx,vp,scEl,bsEl,ov,ovT,ovS,ro}=C;
+  gw=C.gw;gh=C.gh;
+  const N=8,hi=S.quality!=='low';
+  const PALETTE=['#ff8fa3','#ffd166','#7ee8b8','#7ab8ff','#c396ff','#ffa578'];
+  const FORMS=[
+    {m:[[1]],c:0},
+    {m:[[1,1]],c:1},{m:[[1],[1]],c:1},
+    {m:[[1,1,1]],c:2},{m:[[1],[1],[1]],c:2},
+    {m:[[1,1],[1,1]],c:3},
+    {m:[[1,1,1,1]],c:4},{m:[[1],[1],[1],[1]],c:4},
+    {m:[[1,0],[1,0],[1,1]],c:5},{m:[[0,1],[0,1],[1,1]],c:5},
+    {m:[[1,1],[1,0],[1,0]],c:0},{m:[[1,1],[0,1],[0,1]],c:0},
+    {m:[[0,1,0],[1,1,1]],c:2},{m:[[1,1,1],[0,1,0]],c:2},
+    {m:[[1,1,0],[0,1,1]],c:3},{m:[[0,1,1],[1,1,0]],c:3},
+    {m:[[1,1,1],[1,1,1],[1,1,1]],c:4},
+    {m:[[1,0,0],[1,0,0],[1,1,1]],c:5},{m:[[0,0,1],[0,0,1],[1,1,1]],c:5},
+    {m:[[1,1,1],[1,0,0],[1,0,0]],c:0},{m:[[1,1,1],[0,0,1],[0,0,1]],c:0},
+    {m:[[1,1,1,1,1]],c:2},{m:[[1],[1],[1],[1],[1]],c:2}
+  ];
+  let cell=26,ox=0,oy=0,trayY=0,trayH=0,grid=[],tray=[],score=0,best=getBest('ekb_blast_best'),alive=true;
+  let drag=null,clearFx=[],floats=[],sparks=[],combo=0,comboPulse=0,comboHold=0,prev=performance.now();
+  const layout=()=>{
+    trayH=Math.max(62,Math.min(98,gh*.25));
+    const size=Math.min(gw-20,gh-trayH-14);
+    cell=Math.max(12,Math.floor(size/N));
+    ox=Math.round((gw-cell*N)/2);
+    oy=Math.round(Math.max(4,(gh-trayH-cell*N)/2));
+    trayY=oy+cell*N+Math.max(6,Math.round(gh*.02));
+  };
+  layout();
+  const emptyGrid=()=>{grid=[];for(let r=0;r<N;r++)grid.push(new Array(N).fill(-1))};
+  const randForm=()=>FORMS[(Math.random()*FORMS.length)|0];
+  const newTray=()=>{tray=[randForm(),randForm(),randForm()]};
+  const fw=f=>f.m[0].length,fh=f=>f.m.length;
+  const canPlace=(f,r,c)=>{
+    for(let y=0;y<f.m.length;y++)for(let x=0;x<f.m[y].length;x++){
+      if(!f.m[y][x])continue;
+      const rr=r+y,cc=c+x;
+      if(rr<0||cc<0||rr>=N||cc>=N)return false;
+      if(grid[rr][cc]>=0)return false;
+    }
+    return true;
+  };
+  const anyFit=f=>{
+    for(let r=0;r<=N-f.m.length;r++)for(let c=0;c<=N-f.m[0].length;c++)if(canPlace(f,r,c))return true;
+    return false;
+  };
+  const die=()=>{
+    alive=false;drag=null;
+    if(score>best){best=score;setBest('ekb_blast_best',best);bsEl.textContent=best}
+    ovT.textContent=losePhrases[(Math.random()*losePhrases.length)|0];
+    ovS.textContent='Счёт: '+score+' • Рекорд: '+best;
+    ov.classList.add('visible');
+  };
+  const checkDead=()=>{
+    if(!tray.some(f=>f&&anyFit(f)))die();
+  };
+  const addFloat=(txt,x,y,size,color)=>{floats.push({txt,x,y,size,color,vy:-46,t:1})};
+  const addSparks=(rr,cc,color)=>{
+    if(!hi)return;
+    const cx=ox+cc*cell+cell/2,cy=oy+rr*cell+cell/2;
+    for(let i=0;i<4;i++){
+      const a=Math.random()*6.283,sp=70+Math.random()*150;
+      sparks.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-50,color,t:1,r:1.5+Math.random()*2.3});
+    }
+  };
+  const place=(slot,r,c)=>{
+    const f=tray[slot];if(!f||!canPlace(f,r,c))return false;
+    let cells=0;
+    f.m.forEach((row,y)=>row.forEach((v,x)=>{if(v){grid[r+y][c+x]=f.c;cells++}}));
+    tray[slot]=null;score+=cells;scEl.textContent=score;
+    const rows=[],cols=[];
+    for(let rr=0;rr<N;rr++)if(grid[rr].every(v=>v>=0))rows.push(rr);
+    for(let cc=0;cc<N;cc++){let full=true;for(let rr=0;rr<N;rr++)if(grid[rr][cc]<0){full=false;break}if(full)cols.push(cc)}
+    if(rows.length||cols.length){
+      const seen=new Set(),list=[];
+      rows.forEach(rr=>{for(let cc=0;cc<N;cc++){const k=rr+','+cc;if(!seen.has(k)){seen.add(k);list.push([rr,cc])}}});
+      cols.forEach(cc=>{for(let rr=0;rr<N;rr++){const k=rr+','+cc;if(!seen.has(k)){seen.add(k);list.push([rr,cc])}}});
+      const n=rows.length+cols.length;
+      combo++;
+      const bonus=n*(n+1)*5*combo;
+      score+=bonus;scEl.textContent=score;
+      comboPulse=1;comboHold=1.9;
+      list.forEach(([rr,cc])=>{
+        const col=PALETTE[grid[rr][cc]]||'#fff';
+        clearFx.push({r:rr,c:cc,color:col,t:1});
+        addSparks(rr,cc,col);
+        grid[rr][cc]=-1;
+      });
+      const ink=document.body.dataset.theme==='dark'?'#fff':'#1c1c1e';
+      const midX=ox+cell*N/2,midY=oy+cell*N/2;
+      if(combo>1)addFloat('COMBO x'+combo,midX,midY-cell*.75,Math.max(15,cell*.8),ink);
+      else addFloat(n>1?'ДВОЙНОЙ БЛАСТ!':'БЛАСТ!',midX,midY-cell*.75,Math.max(14,cell*.68),ink);
+      addFloat('+'+bonus,midX,midY+cell*.45,Math.max(11,cell*.46),PALETTE[f.c]||'#fff');
+    }else combo=0;
+    if(tray.every(f=>!f))newTray();
+    checkDead();
+    return true;
+  };
+  const reset=()=>{
+    emptyGrid();newTray();score=0;alive=true;clearFx=[];floats=[];sparks=[];combo=0;comboPulse=0;comboHold=0;drag=null;
+    scEl.textContent='0';ov.classList.remove('visible');
+  };
+  window.restartMiniGame=reset;reset();
+  const local=e=>{const r=vp.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+  const trayGeom=slot=>{
+    const slotW=gw/3,f=tray[slot];
+    const mw=f?f.m[0].length:1,mh=f?f.m.length:1;
+    const avail=Math.min(slotW-18,trayH-18);
+    const mc=Math.max(9,Math.min(22,Math.floor(avail/Math.max(mw,mh,1))));
+    const w=mw*mc,h=mh*mc;
+    const cx=slot*slotW+slotW/2,cy=trayY+trayH/2;
+    return {sx0:cx-w/2,sy0:cy-h/2,mc,w,h};
+  };
+  const target=()=>{
+    if(!drag)return null;
+    const c=Math.round((drag.px-ox)/cell)-drag.gc;
+    const r=Math.round((drag.py-oy)/cell)-drag.gr;
+    return {r,c};
+  };
+  const onDown=e=>{
+    if(!alive)return;
+    const p=local(e);
+    if(p.y<trayY-6)return;
+    const slotW=gw/3,slot=Math.max(0,Math.min(2,Math.floor(p.x/slotW)));
+    const f=tray[slot];if(!f)return;
+    const g=trayGeom(slot);
+    const gx=Math.floor((p.x-g.sx0)/g.mc),gy=Math.floor((p.y-g.sy0)/g.mc);
+    drag={slot,f,px:p.x,py:p.y,gc:Math.max(0,Math.min(fw(f)-1,gx)),gr:Math.max(0,Math.min(fh(f)-1,gy))};
+    try{vp.setPointerCapture(e.pointerId)}catch(_){}
+    e.preventDefault();
+  };
+  const onMove=e=>{
+    if(!drag)return;
+    const p=local(e);drag.px=p.x;drag.py=p.y;
+    e.preventDefault();
+  };
+  const onUp=e=>{
+    if(!drag)return;
+    const t=target(),slot=drag.slot;
+    drag=null;
+    if(t)place(slot,t.r,t.c);
+    if(e&&e.preventDefault)e.preventDefault();
+  };
+  const onCancel=()=>{drag=null};
+  vp.addEventListener('pointerdown',onDown,{passive:false});
+  vp.addEventListener('pointermove',onMove,{passive:false});
+  vp.addEventListener('pointerup',onUp,{passive:false});
+  vp.addEventListener('pointercancel',onCancel,{passive:true});
+  // Release the piece even if the pointer leaves the canvas before pointerup.
+  addEventListener('pointerup',onUp);
+  addEventListener('pointercancel',onCancel);
+  gameCleanup=()=>{ro.disconnect();vp.removeEventListener('pointerdown',onDown);vp.removeEventListener('pointermove',onMove);vp.removeEventListener('pointerup',onUp);removeEventListener('pointerup',onUp);removeEventListener('pointercancel',onCancel)};
+  const tile=(x,y,s,color,alpha,scale)=>{
+    const w=s-3,rad=Math.max(3,w*.24);
+    ctx.save();
+    ctx.globalAlpha=alpha==null?1:alpha;
+    ctx.translate(x+s/2,y+s/2);ctx.scale(scale||1,scale||1);
+    if(hi){ctx.shadowColor='rgba(0,0,0,.32)';ctx.shadowBlur=s*.32;ctx.shadowOffsetY=s*.07}
+    ctx.fillStyle=color;rrPath(ctx,-w/2,-w/2,w,w,rad);ctx.fill();
+    ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    if(hi&&s>10){
+      const gl=ctx.createLinearGradient(0,-w/2,0,w/2);
+      gl.addColorStop(0,'rgba(255,255,255,.55)');
+      gl.addColorStop(.48,'rgba(255,255,255,.07)');
+      gl.addColorStop(1,'rgba(0,0,0,.16)');
+      ctx.fillStyle=gl;rrPath(ctx,-w/2,-w/2,w,w,rad);ctx.fill();
+    }
+    ctx.restore();
+  };
+  function loop(now){
+    const dt=Math.min((now-prev)/1000,.05);prev=now;
+    const dark=document.body.dataset.theme==='dark';
+    ctx.clearRect(0,0,gw,gh);
+    const size=cell*N;
+    const bgG=ctx.createLinearGradient(0,oy,0,oy+size);
+    bgG.addColorStop(0,dark?'rgba(255,255,255,.08)':'rgba(120,120,128,.14)');
+    bgG.addColorStop(1,dark?'rgba(255,255,255,.035)':'rgba(120,120,128,.07)');
+    ctx.fillStyle=bgG;
+    rrPath(ctx,ox-6,oy-6,size+12,size+12,16);ctx.fill();
+    if(hi){ctx.strokeStyle=dark?'rgba(255,255,255,.16)':'rgba(0,0,0,.12)';ctx.lineWidth=1;rrPath(ctx,ox-5.5,oy-5.5,size+11,size+11,16);ctx.stroke()}
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+      if(grid[r][c]<0){
+        ctx.fillStyle=dark?'rgba(255,255,255,.045)':'rgba(120,120,128,.1)';
+        rrPath(ctx,ox+c*cell+2,oy+r*cell+2,cell-4,cell-4,Math.max(3,cell*.2));ctx.fill();
+      }
+    }
+    for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+      if(grid[r][c]>=0)tile(ox+c*cell,oy+r*cell,cell,PALETTE[grid[r][c]]||'#fff',1,1);
+    }
+    if(drag){
+      const t=target();
+      if(t){
+        const ok=canPlace(drag.f,t.r,t.c);
+        const col=PALETTE[drag.f.c]||'#fff';
+        const rad=Math.max(3,cell*.2),bw=cell-4;
+        if(ok){
+          // Soft glow on rows and columns that the drop would complete.
+          const inShape=(rr,cc)=>rr>=t.r&&rr<t.r+drag.f.m.length&&cc>=t.c&&cc<t.c+drag.f.m[0].length&&drag.f.m[rr-t.r][cc-t.c];
+          const filled=(rr,cc)=>grid[rr][cc]>=0||inShape(rr,cc);
+          for(let rr=0;rr<N;rr++){let full=true;for(let cc=0;cc<N;cc++)if(!filled(rr,cc)){full=false;break}
+            if(full){ctx.globalAlpha=.14;ctx.fillStyle=dark?'#fff':'#1c1c1e';rrPath(ctx,ox,oy+rr*cell,size,cell,8);ctx.fill();ctx.globalAlpha=1}}
+          for(let cc=0;cc<N;cc++){let full=true;for(let rr=0;rr<N;rr++)if(!filled(rr,cc)){full=false;break}
+            if(full){ctx.globalAlpha=.14;ctx.fillStyle=dark?'#fff':'#1c1c1e';rrPath(ctx,ox+cc*cell,oy,cell,size,8);ctx.fill();ctx.globalAlpha=1}}
+        }
+        drag.f.m.forEach((row,y)=>row.forEach((v,x)=>{
+          if(!v)return;
+          const rr=t.r+y,cc=t.c+x;
+          if(rr<0||cc<0||rr>=N||cc>=N)return;
+          const bx=ox+cc*cell+2,by=oy+rr*cell+2;
+          if(ok){
+            ctx.globalAlpha=.32;ctx.fillStyle=col;rrPath(ctx,bx,by,bw,bw,rad);ctx.fill();
+            ctx.globalAlpha=.6;ctx.strokeStyle=col;ctx.lineWidth=1.6;rrPath(ctx,bx,by,bw,bw,rad);ctx.stroke();
+          }else{
+            ctx.globalAlpha=.26;ctx.fillStyle='#ff5a5a';rrPath(ctx,bx,by,bw,bw,rad);ctx.fill();
+            ctx.globalAlpha=.65;ctx.strokeStyle='#ff5a5a';ctx.lineWidth=1.4;rrPath(ctx,bx,by,bw,bw,rad);ctx.stroke();
+          }
+          ctx.globalAlpha=1;
+        }));
+      }
+    }
+    for(let i=clearFx.length-1;i>=0;i--){
+      const f=clearFx[i];f.t-=dt*3.4;
+      if(f.t<=0){clearFx.splice(i,1);continue}
+      tile(ox+f.c*cell,oy+f.r*cell,cell,f.color||'#fff',f.t*.9,1+(1-f.t)*.35);
+    }
+    for(let i=sparks.length-1;i>=0;i--){
+      const s=sparks[i];s.t-=dt*1.7;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=520*dt;s.vx*=(1-dt*1.2);
+      if(s.t<=0){sparks.splice(i,1);continue}
+      ctx.globalAlpha=Math.min(1,s.t);
+      ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(s.x,s.y,Math.max(.4,s.r*s.t),0,6.283);ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    for(let i=floats.length-1;i>=0;i--){
+      const f=floats[i];f.t-=dt*1.15;f.y+=f.vy*dt;f.vy*=(1-dt*2.4);
+      if(f.t<=0){floats.splice(i,1);continue}
+      const a=Math.min(1,f.t*1.7),sc=1+(1-f.t)*.14;
+      ctx.save();
+      ctx.globalAlpha=a;
+      ctx.translate(f.x,f.y);ctx.scale(sc,sc);
+      ctx.font='800 '+Math.round(f.size)+'px Unbounded,Inter,sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.lineWidth=Math.max(2,f.size*.16);
+      ctx.strokeStyle=dark?'rgba(7,7,9,.7)':'rgba(255,255,255,.85)';
+      ctx.strokeText(f.txt,0,0);
+      ctx.fillStyle=f.color;ctx.fillText(f.txt,0,0);
+      ctx.restore();
+    }
+    if(comboPulse>.01){
+      comboPulse*=Math.exp(-4.2*dt);
+      ctx.save();
+      ctx.globalAlpha=comboPulse*.55;
+      ctx.strokeStyle=dark?'#fff':'#1c1c1e';ctx.lineWidth=2;
+      rrPath(ctx,ox-5.5,oy-5.5,size+11,size+11,16);ctx.stroke();
+      ctx.restore();
+    }
+    // Persistent combo badge above the board while the chain is alive.
+    if(combo>1&&comboHold>0){
+      comboHold-=dt;
+      const a=Math.min(1,comboHold*2.2),pop=1+(1-Math.min(1,(1.9-comboHold)*6))*.12;
+      const txt='COMBO x'+combo,fs=Math.max(11,Math.min(15,cell*.6));
+      ctx.save();
+      ctx.globalAlpha=a;
+      ctx.translate(ox+size/2,oy>=18?oy-14:oy+size*.28);ctx.scale(pop,pop);
+      ctx.font='800 '+Math.round(fs)+'px Unbounded,Inter,sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.lineWidth=Math.max(2.5,fs*.2);
+      ctx.strokeStyle=dark?'rgba(7,7,9,.8)':'rgba(255,255,255,.9)';
+      ctx.strokeText(txt,0,0);
+      ctx.fillStyle=dark?'#ffd166':'#b06a00';
+      ctx.fillText(txt,0,0);
+      ctx.restore();
+    }
+    const slotW=gw/3;
+    ctx.fillStyle=dark?'rgba(255,255,255,.05)':'rgba(120,120,128,.1)';
+    rrPath(ctx,6,trayY-2,gw-12,trayH+4,14);ctx.fill();
+    for(let i=0;i<3;i++){
+      const f=tray[i];
+      if(f&&(!drag||drag.slot!==i)){
+        const g=trayGeom(i);
+        f.m.forEach((row,y)=>row.forEach((v,x)=>{if(v)tile(g.sx0+x*g.mc,g.sy0+y*g.mc,g.mc,PALETTE[f.c]||'#fff',1,1)}));
+      }else if(!f){
+        ctx.strokeStyle=dark?'rgba(255,255,255,.1)':'rgba(0,0,0,.08)';
+        ctx.lineWidth=1.5;ctx.setLineDash([4,5]);
+        rrPath(ctx,i*slotW+slotW/2-16,trayY+trayH/2-16,32,32,10);ctx.stroke();ctx.setLineDash([]);
+      }
+    }
+    if(drag){
+      const gx=drag.px-drag.gc*cell-cell/2,gy=drag.py-drag.gr*cell-cell/2;
+      drag.f.m.forEach((row,y)=>row.forEach((v,x)=>{if(v)tile(gx+x*cell,gy+y*cell,cell,PALETTE[drag.f.c]||'#fff',.95,1.03)}));
+    }
     gameAnimId=requestAnimationFrame(loop);
   }
   gameAnimId=requestAnimationFrame(loop);
