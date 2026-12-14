@@ -55,6 +55,8 @@ canvas#topoCanvas.ready{opacity:1;transform:scale(1)}
 body[data-theme="light"] .glass-card::before{mix-blend-mode:normal;opacity:.62}
 .glass-card.intro{animation:iosCardIn 1.05s var(--ios-decel) .15s backwards}
 .start-menu{display:flex;flex-direction:column;gap:11px}
+/* Small hint under the main menu */
+.menu-hint{margin:14px 2px 0;text-align:center;font:400 .74rem/1.35 var(--font);letter-spacing:.02em;color:var(--sub2);text-shadow:none}
 /* Main menu buttons: display face with tight tracking and a subtle glass sheen */
 .start-menu .liquid-btn{font:600 1.06rem/1 var(--font-menu);letter-spacing:.01em;font-variation-settings:'opsz' 32,'wght' 620;padding:15px 28px;text-shadow:0 1px 2px rgba(0,0,0,.22)}
 .start-menu .liquid-btn::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;

@@ -706,18 +706,12 @@ window.openSettings=()=>{
   });
 };
 const UPDATES=[
-  {b:'Новая игра',d:'Бласт — перетаскивай фигуры и собирай линии. Заходит на ура.'},
-  {b:'Больше тестов',d:'Добавили 6 новых тестов, всего теперь 12. Вопросов стало больше — ответы точнее.'},
-  {b:'Музыка',d:'Вместо «Атмосферы» теперь тёплые фразы, которые плавно меняются.'},
-  {b:'Фон',d:'Цвет и количество линий можно менять даже когда играет музыка.'},
-  {b:'Меню',d:'Кнопки стали приятнее, с иконками и мягкими анимациями.'},
-  {b:'Графика',d:'На высокой графике всё ещё красивее и плавнее, на низкой — так же легко.'},
-  {b:'Обновления',d:'Маленькая кнопка внизу справа — тут всегда будет список нового.'}
+  {b:'Подсказка в меню',d:'Внизу главного меню появилась подсказка про F11 — полный экран.'}
 ];
 window.openUpdates=()=>{
   stopGameLoop();
   transitionCard(()=>{
-    card.innerHTML=`<div><div class="step-badge">Что нового</div><div class="upd-ver">Версия 1.1</div><div class="upd-date">13 декабря 2026 · первое большое обновление</div><div class="upd-list">${UPDATES.map(u=>`<div class="upd-item"><span class="upd-dot"></span><span><b>${u.b}.</b> ${u.d}</span></div>`).join('')}</div><p class="game-hint" style="margin:0 0 12px">Обновления каждый день в 00:00 — новые песни и улучшения.</p><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
+    card.innerHTML=`<div><div class="step-badge">Что нового</div><div class="upd-ver">Версия 1.2</div><div class="upd-date">14 декабря 2026 · мелкие улучшения</div><div class="upd-list">${UPDATES.map(u=>`<div class="upd-item"><span class="upd-dot"></span><span><b>${u.b}.</b> ${u.d}</span></div>`).join('')}</div><p class="game-hint" style="margin:0 0 12px">Обновления каждый день в 00:00 — новые песни и улучшения.</p><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
   });
 };
 const GAMES={
