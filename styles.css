@@ -7,6 +7,7 @@
   --font-d:'Unbounded','Manrope',-apple-system,'SF Pro Display','Segoe UI',sans-serif;
   --font-m:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   --font-menu:'Bricolage Grotesque','Unbounded',var(--font);
+  --font-brand:'Space Grotesk','Bricolage Grotesque',var(--font);
 }
 body[data-theme="dark"]{
   --bg:#070709;--fg:#fff;--sub:rgba(255,255,255,.66);--sub2:rgba(255,255,255,.45);
@@ -48,15 +49,35 @@ body[data-theme="light"]{
 body,html{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--font);user-select:none;-webkit-font-smoothing:antialiased;transition:background-color .55s var(--ios-decel),color .55s var(--ios-decel)}
 canvas#topoCanvas{display:block;position:fixed;inset:0;z-index:1;opacity:0;transform:scale(1.03);transition:opacity 1.8s var(--ios-decel),transform 2.2s var(--ios-decel)}
 canvas#topoCanvas.ready{opacity:1;transform:scale(1)}
-.stage{position:relative;z-index:2;width:100%;height:100%;display:flex;justify-content:center;align-items:center;padding:20px}
-.glass-card{position:relative;background:linear-gradient(155deg,var(--card-a),var(--card-b) 50%,var(--card-c));backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border:1px solid var(--border);box-shadow:var(--shadow),var(--inset-hi);border-radius:30px;max-width:520px;width:100%;padding:32px 34px;text-align:center;overflow:hidden;transition:width .58s var(--ios-decel),height .58s var(--ios-decel),padding .58s var(--ios-decel),border-radius .58s var(--ios-decel),transform .58s var(--ios-spring),box-shadow .5s var(--ios-decel),background .55s var(--ios-decel),border-color .55s var(--ios-decel)}
+.stage{position:relative;z-index:2;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(14px,3vh,26px);padding:20px;overflow-y:auto;overflow-x:hidden}
+.glass-card{position:relative;background:linear-gradient(155deg,var(--card-a),var(--card-b) 50%,var(--card-c));backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border:1px solid var(--border);box-shadow:var(--shadow),var(--inset-hi);border-radius:30px;max-width:520px;width:100%;padding:32px 34px;text-align:center;overflow:hidden;transition:width .72s var(--ios-decel),height .72s var(--ios-decel),padding .72s var(--ios-decel),border-radius .72s var(--ios-decel),transform .72s var(--ios-spring),box-shadow .55s var(--ios-decel),background .55s var(--ios-decel),border-color .55s var(--ios-decel)}
 .glass-card.compact{width:270px;padding:26px 28px;border-radius:26px}
 .glass-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(130% 78% at 16% -10%,var(--spec) 0%,transparent 55%),radial-gradient(95% 62% at 90% 114%,var(--spec-soft) 0%,transparent 62%),linear-gradient(180deg,var(--spec-soft) 0%,transparent 30%);opacity:.85;mix-blend-mode:screen;transition:opacity .5s var(--ios-decel)}
 body[data-theme="light"] .glass-card::before{mix-blend-mode:normal;opacity:.62}
-.glass-card.intro{animation:iosCardIn 1.05s var(--ios-decel) .15s backwards}
+.glass-card.intro{animation:iosCardIn 1.3s var(--ios-decel) .15s backwards}
 .start-menu{display:flex;flex-direction:column;gap:11px}
 /* Small hint under the main menu */
 .menu-hint{margin:14px 2px 0;text-align:center;font:400 .74rem/1.35 var(--font);letter-spacing:.02em;color:var(--sub2);text-shadow:none}
+/* Brand title: big bold slab, leaning right with letters resting on each other.
+   Dark plate + neon flicker; the glint runs on high quality only. */
+.brand{position:relative;margin:0;padding:12px 30px 14px;border-radius:20px;transform:skewX(-8deg) rotate(-1.6deg);background:linear-gradient(165deg,rgba(22,22,30,.94),rgba(7,7,11,.97));border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 46px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -18px 34px rgba(0,0,0,.55);overflow:hidden;opacity:0;pointer-events:none;transition:opacity .5s var(--ios-decel),transform .6s var(--ios-spring)}
+body.menu-mode .brand{opacity:1;pointer-events:auto}
+/* Outside the main menu the title leaves the layout so the card keeps its full height */
+body:not(.menu-mode) .brand{display:none}
+.brand::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.09),transparent 46%);border-radius:inherit}
+.brand-txt{display:inline-block;white-space:nowrap;font:800 clamp(2.15rem,8.6vw,3.5rem)/1 var(--font-brand);letter-spacing:-.05em;color:#fff;text-shadow:0 0 16px rgba(140,180,255,.7),0 0 38px rgba(160,120,255,.42),0 3px 0 rgba(0,0,0,.55)}
+.brand-txt i{display:inline-block;font-style:normal;transform:skewX(-9deg)}
+/* Letters lean on each other: odd ones sit higher, even ones drop lower */
+.brand-txt i:nth-child(odd){transform:skewX(-9deg) translateY(-2px)}
+.brand-txt i:nth-child(even){transform:skewX(-9deg) translateY(2px)}
+.brand-txt i:nth-child(3n){transform:skewX(-9deg) translateY(1px) rotate(-2deg)}
+.brand-txt .dash{opacity:.55;margin:0 -.02em}
+body[data-quality="high"] .brand-txt{animation:brandFlicker 5.5s var(--ios-inout) infinite}
+@keyframes brandFlicker{0%,100%{text-shadow:0 0 16px rgba(140,180,255,.7),0 0 38px rgba(160,120,255,.42),0 3px 0 rgba(0,0,0,.55)}42%{text-shadow:0 0 22px rgba(160,195,255,.95),0 0 52px rgba(175,140,255,.6),0 3px 0 rgba(0,0,0,.55)}46%{text-shadow:0 0 8px rgba(140,180,255,.35),0 0 20px rgba(160,120,255,.2),0 3px 0 rgba(0,0,0,.55)}50%{text-shadow:0 0 20px rgba(160,195,255,.85),0 0 46px rgba(175,140,255,.55),0 3px 0 rgba(0,0,0,.55)}}
+body[data-quality="high"] .brand::before{content:"";position:absolute;top:0;bottom:0;width:42%;left:-60%;pointer-events:none;background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.28) 45%,rgba(200,220,255,.42) 50%,rgba(255,255,255,.22) 55%,transparent 100%);filter:blur(2px);animation:brandGlint 6.5s var(--ios-inout) infinite}
+@keyframes brandGlint{0%,55%{left:-60%}100%{left:120%}}
+body[data-quality="low"] .brand,body[data-quality="low"] .brand-txt{animation:none;transition:none}
+body[data-quality="low"] .brand-txt i{transform:none}
 /* Main menu buttons: display face with tight tracking and a subtle glass sheen */
 .start-menu .liquid-btn{font:600 1.06rem/1 var(--font-menu);letter-spacing:.01em;font-variation-settings:'opsz' 32,'wght' 620;padding:15px 28px;text-shadow:0 1px 2px rgba(0,0,0,.22)}
 .start-menu .liquid-btn::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
@@ -66,10 +87,18 @@ body[data-theme="light"] .start-menu .liquid-btn::after{mix-blend-mode:normal;op
 .start-menu .liquid-btn:hover{letter-spacing:.03em;font-variation-settings:'opsz' 32,'wght' 700}
 body[data-quality="low"] .start-menu .liquid-btn{font-variation-settings:normal;letter-spacing:0}
 @keyframes iosCardIn{from{opacity:0;transform:translateY(24px) scale(.92);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
-.glass-card>*{transition:opacity .26s var(--ios-fluid),transform .34s var(--ios-decel),filter .26s var(--ios-fluid)}
+.glass-card>*{transition:opacity .38s var(--ios-fluid),transform .5s var(--ios-decel),filter .38s var(--ios-fluid)}
 .glass-card.leaving>*{opacity:0;transform:translateY(-6px) scale(.985);filter:blur(3px)}
-.glass-card.enter .rv{animation:iosRise .68s var(--ios-decel) backwards;animation-delay:calc(var(--i,0)*38ms + 40ms)}
+.glass-card.enter .rv{animation:iosRise .95s var(--ios-decel) backwards;animation-delay:calc(var(--i,0)*55ms + 55ms)}
 @keyframes iosRise{from{opacity:0;transform:translateY(14px) scale(.97);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+/* Main menu reveal: the glass pill fades/scales in first, the icon and the
+   label follow a beat later so text never pops before its own background. */
+.glass-card.enter .start-menu .liquid-btn{animation:iosShellIn 1.05s var(--ios-decel) backwards;animation-delay:calc(var(--i,0)*85ms + 40ms)}
+.glass-card.enter .start-menu .liquid-btn .mb-ico{animation:iosIcoIn 1.1s var(--ios-spring) backwards;animation-delay:calc(var(--i,0)*85ms + 300ms)}
+.glass-card.enter .start-menu .liquid-btn .mb-label{animation:iosLabelIn 1.2s var(--ios-decel) backwards;animation-delay:calc(var(--i,0)*85ms + 400ms)}
+@keyframes iosShellIn{from{opacity:0;transform:translateY(16px) scale(.94);filter:blur(7px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes iosIcoIn{from{opacity:0;transform:scale(.6) rotate(-12deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes iosLabelIn{from{opacity:0;transform:translateX(-8px);filter:blur(5px);letter-spacing:.14em}to{opacity:1;transform:translateX(0);filter:blur(0);letter-spacing:.01em}}
 .liquid-btn{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--btn-a),var(--btn-b) 50%,var(--btn-c));border:1px solid var(--border-strong);box-shadow:0 10px 25px rgba(0,0,0,.28),inset 0 1.5px 1px rgba(255,255,255,.55);color:var(--fg);font:600 1rem var(--font);padding:13px 28px;border-radius:17px;cursor:pointer;will-change:transform;transition:transform .45s var(--ios-spring),background .32s var(--ios-fluid),box-shadow .35s var(--ios-fluid),border-color .32s var(--ios-fluid)}
 .liquid-btn.small{padding:9px 20px;font-size:.9rem;border-radius:14px}
 .liquid-btn:hover{transform:translateY(-2px) scale(1.015);box-shadow:0 14px 30px rgba(0,0,0,.32),inset 0 1.5px 1.5px rgba(255,255,255,.7)}
@@ -106,10 +135,38 @@ h2{font-family:var(--font-d);font-size:1.16rem;font-weight:600;line-height:1.42;
 .sys-log{margin-top:18px;padding-top:12px;border-top:1px solid var(--border);font:12px var(--font-m);color:var(--sub);user-select:text}
 .final-actions{margin-top:14px;display:flex;justify-content:center;gap:10px}
 .music-panel,.track-list{display:flex;flex-direction:column;gap:10px}
-.track-scroll{max-height:246px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;
+.music-panel .step-badge{margin-bottom:2px}
+.music-panel .music-phrase{margin-bottom:6px}
+/* Track list + the EQ button that sits on its right edge */
+.track-wrap{position:relative;display:flex;align-items:stretch;gap:8px}
+.track-wrap .track-scroll{flex:1;min-width:0}
+.track-btn.flash{animation:trackFlash .9s var(--ios-decel)}
+@keyframes trackFlash{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}60%{box-shadow:0 0 0 6px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+body[data-quality="low"] .track-btn.flash{animation:none}
+/* Tall list: grows with the screen but always leaves room for the bottom controls */
+.track-scroll{max-height:min(46vh,390px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%);
   mask-image:linear-gradient(to bottom,transparent 0,#000 16px,#000 calc(100% - 16px),transparent 100%);
 }
+/* Music screen: the card stretches to the full viewport height, the track list
+   takes the free space (about three tracks) and the controls with volume and
+   the bottom button always stay visible. */
+.glass-card.music-mode{display:flex;flex-direction:column;max-width:620px;height:calc(100vh - 20px);height:calc(100svh - 20px);max-height:none;padding:18px 22px}
+.stage:has(> .glass-card.music-mode){justify-content:flex-start;padding-top:10px;padding-bottom:10px;overflow:hidden}
+.glass-card.music-mode .music-panel{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;width:100%}
+.glass-card.music-mode .track-wrap{flex:1 1 auto;min-height:0;width:100%}
+/* Show about three tracks; the EQ button stretches along the same height */
+.glass-card.music-mode .track-scroll{flex:1 1 auto;width:100%;min-width:0;min-height:0;max-height:210px}
+.glass-card.music-mode .music-controls,.glass-card.music-mode .final-actions,.glass-card.music-mode .step-badge,.glass-card.music-mode .music-phrase{flex:0 0 auto}
+/* Tighter vertical rhythm on the player: more tracks visible, nothing clipped */
+.glass-card.music-mode .music-phrase{margin-bottom:6px;font-size:1.02rem}
+.glass-card.music-mode .music-panel{gap:7px}
+.glass-card.music-mode .music-controls{padding:11px 14px 8px;gap:8px}
+.glass-card.music-mode .transport-row{gap:10px}
+.glass-card.music-mode .t-btn.main{width:54px;height:54px}
+.glass-card.music-mode .final-actions{margin-top:4px}
+.glass-card.music-mode .track-btn{padding:9px 14px}
+.glass-card.music-mode .now-playing{padding:8px 12px}
 .track-scroll{position:relative}
 .track-list{transform-origin:50% 0;will-change:filter}
 .track-list.blurred{filter:blur(var(--tb,0px)) saturate(1.08) contrast(1.04)}
@@ -128,7 +185,7 @@ h2{font-family:var(--font-d);font-size:1.16rem;font-weight:600;line-height:1.42;
 .track-btn.active{background:var(--opt-on);border-color:var(--border-strong);box-shadow:inset 0 1px 0 var(--spec),0 6px 18px rgba(0,0,0,.16)}
 .track-title{font-family:var(--font-d);font-weight:600;font-size:.86rem;letter-spacing:-.01em;line-height:1.35}
 .track-sub{font-family:var(--font-m);font-size:.72rem;color:var(--sub);font-weight:500;white-space:nowrap}
-.music-controls{display:flex;flex-direction:column;gap:14px;background:linear-gradient(165deg,var(--opt-h),var(--opt) 62%);border:1px solid var(--border);border-radius:19px;padding:16px;box-shadow:inset 0 1px 0 var(--spec-soft),inset 0 -1px 1px rgba(0,0,0,.05)}
+.music-controls{display:flex;flex-direction:column;gap:11px;background:linear-gradient(165deg,var(--opt-h),var(--opt) 62%);border:1px solid var(--border);border-radius:19px;padding:15px 16px 11px;margin-top:4px;box-shadow:inset 0 1px 0 var(--spec-soft),inset 0 -1px 1px rgba(0,0,0,.05)}
 .time-row{display:flex;justify-content:space-between;font-family:var(--font-m);font-size:.74rem;font-variant-numeric:tabular-nums;color:var(--sub);margin-top:6px}
 .now-playing{display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:14px;background:linear-gradient(160deg,var(--glass-top),var(--glass-bot));border:1px solid var(--border);box-shadow:inset 0 1px 0 var(--spec-soft);overflow:hidden}
 .np-bars{display:flex;align-items:flex-end;gap:2px;height:16px;flex:0 0 auto}
@@ -152,7 +209,12 @@ body[data-quality="low"] .now-playing.playing .np-bars i{animation-duration:1.4s
 .t-btn.main{width:62px;height:62px;font-size:1.35rem;background:linear-gradient(180deg,var(--btn-a),var(--btn-b));border-color:var(--border-strong);box-shadow:0 8px 20px rgba(0,0,0,.22),inset 0 1.5px 1px rgba(255,255,255,.5)}
 .t-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .t-btn.main svg{width:24px;height:24px;fill:currentColor;stroke:none}
-.volume-row{display:flex;align-items:center;gap:10px;font-size:.84rem;color:var(--sub)}
+.volume-row{display:flex;align-items:center;gap:10px;font-size:.84rem;color:var(--sub);margin-top:-3px}
+.music-panel .final-actions{margin-top:10px}
+/* "Suggest an idea" button in the games menu */
+.idea-btn{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(160deg,var(--glass-top),var(--glass-bot));border-color:var(--border-strong)}
+.idea-btn .idea-ico{font-size:.95rem;line-height:1;filter:saturate(1.2)}
+.idea-btn:hover{transform:translateY(-2px) scale(1.03)}
 .glass-slider{-webkit-appearance:none;appearance:none;width:100%;flex:1;height:28px;background:transparent;outline:none;cursor:pointer;--p:0%}
 /* Sliders: neutral grey to match the UI. Track is a soft inset groove, the
    filled part is a lighter grey, the knob is a matte grey sphere with a thin
@@ -197,6 +259,10 @@ body[data-quality="low"] .glass-card{backdrop-filter:none;-webkit-backdrop-filte
 body[data-quality="low"] .glass-card.intro{animation:lowCardIn .45s var(--ios-decel) .05s backwards}
 @keyframes lowCardIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 body[data-quality="low"] .glass-card.enter .rv{animation:lowRise .38s var(--ios-decel) backwards;animation-delay:calc(var(--i,0)*30ms + 25ms)}
+/* Low quality keeps the plain fast reveal: no staged text-in animation. */
+body[data-quality="low"] .glass-card.enter .start-menu .liquid-btn,
+body[data-quality="low"] .glass-card.enter .start-menu .mb-ico,
+body[data-quality="low"] .glass-card.enter .start-menu .mb-label{animation:none;opacity:1;filter:none;transform:none}
 @keyframes lowRise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 body[data-quality="low"] .glass-card>*{transition:opacity .16s linear}
 body[data-quality="low"] .glass-card.leaving>*{opacity:0;transition:opacity .14s linear}
@@ -240,6 +306,13 @@ body[data-theme="light"] .upd-btn{animation:updFlashLight 2.6s var(--ios-inout) 
 .upd-btn:hover{transform:translateY(-2px) scale(1.04)}
 .upd-btn:active{transform:scale(.95)}
 body[data-quality="low"] .upd-btn,body[data-quality="low"] .upd-btn::before{animation:none}
+/* Bottom-right FAB row: idea button + update badge, never overlapping */
+.fab-row{position:fixed;right:14px;bottom:14px;z-index:6;display:flex;align-items:center;gap:8px}
+.fab-row .upd-btn{position:static;right:auto;bottom:auto}
+.idea-fab{display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:99px;border:1px solid var(--border-strong);background:var(--card-solid);color:var(--fg);font:600 .72rem var(--font-m);letter-spacing:.02em;cursor:pointer;backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);transition:transform .4s var(--ios-spring),background .3s var(--ios-fluid)}
+.idea-fab .idea-ico{font-size:.85rem;line-height:1;filter:saturate(1.2)}
+.idea-fab:hover{transform:translateY(-2px) scale(1.04);background:var(--opt-on)}
+.idea-fab:active{transform:scale(.95)}
 /* Main menu buttons: horizontal pills with an icon badge */
 .start-menu .liquid-btn{display:flex;align-items:center;gap:14px}
 .mb-ico{flex:0 0 auto;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--fg);background:linear-gradient(160deg,var(--opt-h),var(--opt));border:1px solid var(--border);box-shadow:inset 0 1px 0 var(--spec-soft);transition:transform .6s var(--ios-spring),background .4s var(--ios-fluid),border-color .4s var(--ios-fluid)}
@@ -259,3 +332,87 @@ body[data-quality="low"] .mb-ico,body[data-quality="low"] .mb-ico svg,body[data-
 .upd-dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;margin-top:6px;background:var(--fg);opacity:.55}
 .upd-ver{font-family:var(--font-d);font-weight:600;font-size:1.35rem;letter-spacing:-.02em;margin-bottom:2px}
 .upd-date{font-family:var(--font-m);font-size:.72rem;color:var(--sub);margin-bottom:14px}
+/* === EQ Side Button & Panel === */
+.eq-toggle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:8;width:22px;height:64px;border-radius:11px 0 0 11px;border:1px solid var(--border-strong);border-right:none;background:linear-gradient(180deg,var(--btn-a),var(--btn-b));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer;display:none;align-items:center;justify-content:center;padding:0;box-shadow:-2px 0 12px rgba(0,0,0,.25),inset 0 1px 0 var(--glass-hi);transition:transform .4s var(--ios-spring),box-shadow .3s var(--ios-fluid),opacity .3s var(--ios-fluid)}
+.eq-toggle.visible{display:flex}
+.eq-toggle::after{content:"";width:3px;height:28px;border-radius:2px;background:currentColor;opacity:.7}
+.eq-toggle.pulse{animation:eqPulse 2.4s var(--ios-inout) infinite}
+@keyframes eqPulse{0%,100%{box-shadow:-2px 0 12px rgba(0,0,0,.25),inset 0 1px 0 var(--glass-hi);opacity:.85}50%{box-shadow:-4px 0 24px rgba(255,255,255,.35),inset 0 1px 0 var(--glass-hi);opacity:1}}
+body[data-theme="light"] .eq-toggle.pulse{animation:eqPulseLight 2.4s var(--ios-inout) infinite}
+@keyframes eqPulseLight{0%,100%{box-shadow:-2px 0 12px rgba(0,0,0,.1);opacity:.8}50%{box-shadow:-4px 0 22px rgba(0,0,0,.22);opacity:1}}
+.eq-toggle:hover{transform:translateY(-50%) translateX(-2px) scale(1.05)}
+.eq-toggle:active{transform:translateY(-50%) scale(.92)}
+.eq-toggle.open{border-radius:11px;right:4px}
+.eq-toggle.open::after{background:currentColor;opacity:1}
+body[data-quality="low"] .eq-toggle.pulse{animation:none}
+/* EQ button embedded in the player, right next to the track list */
+.eq-toggle.in-panel{position:static;right:auto;top:auto;transform:none;align-self:stretch;flex:0 0 38px;width:38px;height:auto;border-radius:14px;border:1px solid var(--border);background:linear-gradient(165deg,var(--opt-h),var(--opt) 62%);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:inset 0 1px 0 var(--spec-soft);padding:0}
+.eq-toggle.in-panel.visible{display:flex}
+.eq-toggle.in-panel::after{display:none}
+.eq-toggle.in-panel svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.eq-toggle.in-panel:hover{transform:translateY(-1px);background:var(--opt-on);border-color:var(--border-strong);box-shadow:0 8px 18px rgba(0,0,0,.22),inset 0 1px 0 var(--spec)}
+.eq-toggle.in-panel:active{transform:scale(.94);transition-duration:.14s}
+.eq-toggle.in-panel.open{background:var(--opt-on);border-color:var(--border-strong);box-shadow:0 0 0 1px var(--border-strong),inset 0 1px 0 var(--spec)}
+.eq-toggle.in-panel.pulse{animation:eqPulsePanel 2.6s var(--ios-inout) infinite}
+@keyframes eqPulsePanel{0%,100%{box-shadow:inset 0 1px 0 var(--spec-soft)}50%{box-shadow:0 0 14px rgba(255,255,255,.25),inset 0 1px 0 var(--spec-soft)}}
+body[data-quality="low"] .eq-toggle.in-panel,body[data-quality="low"] .eq-toggle.in-panel.pulse{animation:none}
+/* EQ Panel */
+.eq-panel{position:fixed;right:30px;top:50%;transform:translateY(-50%) translateX(16px) scale(.96);z-index:7;width:300px;max-height:82vh;overflow-y:auto;padding:18px 16px;border-radius:22px;background:linear-gradient(155deg,var(--card-a),var(--card-b) 50%,var(--card-c));backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border:1px solid var(--border);box-shadow:var(--shadow),var(--inset-hi);opacity:0;pointer-events:none;transition:opacity .38s var(--ios-decel),transform .42s var(--ios-spring);scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+.eq-panel.open{opacity:1;pointer-events:auto;transform:translateY(-50%) translateX(0) scale(1)}
+.eq-panel h4{font-family:var(--font-d);font-size:.88rem;font-weight:600;margin-bottom:12px;letter-spacing:-.01em}
+/* EQ header row with the close button */
+.eq-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.eq-head h4{margin-bottom:0}
+.eq-close{flex:0 0 auto;width:26px;height:26px;border-radius:9px;border:1px solid var(--border);background:var(--opt);color:var(--sub);font:600 .78rem var(--font);line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s,transform .3s var(--ios-spring)}
+.eq-close:hover{background:var(--opt-h);color:var(--fg)}
+.eq-close:active{transform:scale(.9)}
+.eq-bands{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.eq-band{display:flex;align-items:center;gap:8px}
+.eq-band label{flex:0 0 52px;font:500 .68rem var(--font-m);color:var(--sub);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
+.eq-band input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;background:var(--sl-track);outline:none;cursor:pointer;--p:50%}
+.eq-band input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--sl-fill) var(--p),var(--sl-track) var(--p))}
+.eq-band input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:radial-gradient(circle at 38% 28%,var(--sl-knob-a),var(--sl-knob-b) 72%,var(--sl-knob-c));border:1px solid var(--sl-knob-edge);box-shadow:0 2px 5px rgba(0,0,0,.3);cursor:pointer}
+.eq-band input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 38% 28%,var(--sl-knob-a),var(--sl-knob-b));border:1px solid var(--sl-knob-edge);cursor:pointer}
+.eq-band .eq-val{flex:0 0 54px;text-align:right;font:500 .62rem var(--font-m);color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.eq-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.eq-preset{padding:5px 11px;border-radius:10px;border:1px solid var(--border);background:var(--opt);color:var(--fg);font:600 .74rem var(--font);cursor:pointer;transition:background .25s,border-color .25s,transform .3s var(--ios-spring)}
+.eq-preset:hover{background:var(--opt-h);border-color:var(--border-strong)}
+.eq-preset:active{transform:scale(.94)}
+.eq-preset.on{background:var(--opt-on);border-color:var(--border-strong);box-shadow:inset 0 1px 0 var(--spec-soft)}
+.eq-reset{display:block;width:100%;padding:7px;border-radius:12px;border:1px solid var(--border);background:var(--opt);color:var(--sub);font:500 .78rem var(--font);cursor:pointer;text-align:center;transition:background .2s,color .2s}
+.eq-reset:hover{background:var(--opt-h);color:var(--fg)}
+body[data-quality="low"] .eq-panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card-solid)}
+/* === Small / short screens: keep the player controls always visible === */
+@media (max-height:680px){
+  .glass-card.music-mode{padding:12px 16px}
+  .glass-card.music-mode .music-phrase{font-size:.95rem;margin-bottom:2px}
+  .glass-card.music-mode .music-panel{gap:5px}
+  .glass-card.music-mode .track-scroll{max-height:150px}
+  .glass-card.music-mode .track-btn{padding:7px 12px}
+  .glass-card.music-mode .music-controls{padding:8px 12px 6px;gap:6px;margin-top:2px}
+  .glass-card.music-mode .now-playing{padding:6px 10px}
+  .glass-card.music-mode .t-btn.main{width:48px;height:48px}
+  .glass-card.music-mode .t-btn{width:42px;height:42px}
+  .glass-card.music-mode .t-btn.side{width:36px;height:36px}
+  .glass-card.music-mode .final-actions{margin-top:2px}
+}
+@media (max-height:560px){
+  .glass-card.music-mode .track-scroll{max-height:110px}
+  .glass-card.music-mode .step-badge{margin-bottom:0}
+  .glass-card.music-mode .music-phrase{font-size:.9rem}
+  .glass-card.music-mode .time-row{margin-top:2px}
+  .glass-card.music-mode .volume-row{margin-top:-1px}
+}
+@media (max-width:420px){
+  .glass-card.music-mode{padding:12px 14px;border-radius:22px}
+  .eq-panel{right:12px;width:calc(100vw - 24px);max-width:300px}
+}
+/* === High quality extras: soft glass sheen, glow on the now-playing card and
+   livelier hover feedback. All of it is high-only, low stays static. === */
+body[data-quality="high"] .glass-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 32%,var(--sheen) 50%,transparent 68%);background-size:240% 100%;background-position:130% 0;opacity:1;animation:cardSheen 11s var(--ios-inout) infinite}
+@keyframes cardSheen{0%,58%{background-position:130% 0}100%{background-position:-130% 0}}
+body[data-quality="high"] .now-playing.playing{box-shadow:inset 0 1px 0 var(--spec-soft),0 0 24px rgba(140,170,255,.14)}
+body[data-quality="high"] .upd-btn:hover,body[data-quality="high"] .idea-fab:hover{box-shadow:0 6px 22px rgba(150,180,255,.28)}
+body[data-quality="high"] .track-btn.active{box-shadow:inset 0 1px 0 var(--spec),0 6px 20px rgba(140,170,255,.16)}
+body[data-quality="high"] .eq-preset.on{box-shadow:inset 0 1px 0 var(--spec-soft),0 0 14px rgba(150,180,255,.16)}
+body[data-quality="low"] .glass-card::after{opacity:0;animation:none}

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Предложения — Disa-music</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#070709;--fg:#fff;--sub:rgba(255,255,255,.64);--sub2:rgba(255,255,255,.42);
+  --glass-top:rgba(255,255,255,.16);--glass-bot:rgba(255,255,255,.05);
+  --glass-border:rgba(255,255,255,.22);--glass-hi:rgba(255,255,255,.5);
+  --opt:rgba(255,255,255,.1);--opt-h:rgba(255,255,255,.18);--opt-on:rgba(255,255,255,.3);
+  --input-bg:rgba(0,0,0,.35);--border:rgba(255,255,255,.16);--border-strong:rgba(255,255,255,.5);
+  --shadow:0 30px 80px rgba(0,0,0,.7);
+  --ios-decel:cubic-bezier(.16,1,.3,1);--ios-spring:cubic-bezier(.32,1.18,.45,1);
+  --font:'Manrope',-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-d:'Unbounded','Manrope',sans-serif;
+}
+body{
+  min-height:100vh;background:var(--bg);color:var(--fg);font-family:var(--font);
+  padding:40px 18px 80px;display:flex;justify-content:center;align-items:flex-start;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(48% 38% at 18% 12%,rgba(120,140,255,.22),transparent 62%),
+    radial-gradient(46% 40% at 84% 22%,rgba(195,150,255,.16),transparent 64%),
+    radial-gradient(52% 42% at 62% 92%,rgba(120,240,200,.12),transparent 66%);
+  filter:blur(10px);animation:drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift{from{transform:translate3d(-2%,-1%,0) scale(1)}to{transform:translate3d(2%,2%,0) scale(1.06)}}
+.wrap{position:relative;z-index:1;width:100%;max-width:760px;display:flex;flex-direction:column;gap:20px}
+.head{text-align:center;padding:6px 0 2px;animation:rise .9s var(--ios-decel) both}
+.head h1{font-family:var(--font-d);font-weight:600;font-size:clamp(1.5rem,4.4vw,2.1rem);letter-spacing:-.02em;line-height:1.2}
+.head p{margin-top:10px;color:var(--sub);font-size:.92rem;line-height:1.5}
+.badge{display:inline-block;font-family:var(--font-d);font-size:.66rem;font-weight:600;text-transform:uppercase;letter-spacing:.16em;color:var(--sub);margin-bottom:12px}
+.card{
+  position:relative;border-radius:26px;padding:24px;overflow:hidden;
+  background:linear-gradient(155deg,var(--glass-top),var(--glass-bot) 55%,rgba(255,255,255,.08));
+  border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1.5px 1px var(--glass-hi);
+  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  animation:rise .9s var(--ios-decel) .1s both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(20px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+.card h2{font-family:var(--font-d);font-size:1rem;font-weight:600;margin-bottom:16px;letter-spacing:-.01em}
+input[type=password]{
+  width:100%;background:var(--input-bg);border:1px solid var(--border);border-radius:15px;
+  padding:13px 15px;color:var(--fg);font:400 .95rem var(--font);outline:none;
+  transition:border-color .3s var(--ios-decel),box-shadow .35s var(--ios-decel);
+}
+input::placeholder{color:var(--sub2)}
+input:focus{border-color:var(--border-strong);box-shadow:0 0 0 4px rgba(120,140,255,.16)}
+button{font-family:var(--font);cursor:pointer;border-radius:15px;transition:transform .4s var(--ios-spring),background .3s var(--ios-decel),box-shadow .3s,border-color .3s}
+.btn{
+  padding:13px 22px;font-weight:700;font-size:.94rem;color:var(--fg);border:1px solid var(--border-strong);
+  background:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.1));
+  box-shadow:0 10px 24px rgba(0,0,0,.3),inset 0 1.5px 1px rgba(255,255,255,.55);
+}
+.btn:hover{transform:translateY(-2px) scale(1.02)}
+.btn:active{transform:scale(.96);transition-duration:.14s}
+.btn.ghost{background:var(--opt);border-color:var(--border);box-shadow:none;font-weight:600}
+.btn.ghost:hover{background:var(--opt-h)}
+.hint{font-size:.76rem;color:var(--sub2);line-height:1.5;margin-top:12px}
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.count{font-family:var(--font-d);font-size:.72rem;color:var(--sub);background:var(--opt);border:1px solid var(--border);padding:4px 10px;border-radius:99px}
+.items{display:flex;flex-direction:column;gap:10px}
+.item{
+  text-align:left;padding:14px 16px;border-radius:17px;border:1px solid var(--border);
+  background:linear-gradient(165deg,var(--opt-h),var(--opt) 62%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+  animation:itemIn .6s var(--ios-decel) both;
+}
+@keyframes itemIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.item .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.tag{font-family:var(--font-d);font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;padding:3px 9px;border-radius:99px;background:var(--opt-on);border:1px solid var(--border)}
+.item .who{font-size:.74rem;color:var(--sub2)}
+.item .txt{font-size:.92rem;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.item .when{font-size:.7rem;color:var(--sub2);margin-top:7px;font-variant-numeric:tabular-nums}
+.item a{color:#9ecbff;text-decoration:none;font-size:.74rem}
+.item a:hover{text-decoration:underline}
+.empty{text-align:center;color:var(--sub2);font-size:.88rem;padding:22px 0}
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:20;
+  padding:12px 20px;border-radius:99px;border:1px solid var(--border-strong);
+  background:rgba(20,20,26,.92);backdrop-filter:blur(14px);font-size:.86rem;
+  opacity:0;pointer-events:none;transition:opacity .35s var(--ios-decel),transform .45s var(--ios-spring);
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.foot{text-align:center;font-size:.76rem;color:var(--sub2)}
+.foot a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--border)}
+.foot a:hover{color:var(--fg)}
+/* Owner gate: nothing is shown until the access code is entered */
+.gate-box{width:100%;max-width:360px;margin:0 auto;padding:24px 22px;border-radius:22px;text-align:center;background:linear-gradient(155deg,var(--glass-top),var(--glass-bot) 55%,rgba(255,255,255,.08));border:1px solid var(--glass-border);box-shadow:inset 0 1.5px 1px var(--glass-hi)}
+.gate-badge{font-family:var(--font-d);font-size:.6rem;text-transform:uppercase;letter-spacing:.16em;color:var(--sub2);margin-bottom:8px}
+.gate-title{font-family:var(--font-d);font-size:1.05rem;font-weight:600;margin-bottom:16px}
+.gate-box input{text-align:center;letter-spacing:.28em;font-weight:700;margin-bottom:12px}
+.gate-err{display:none;margin-top:10px;font-size:.76rem;color:#ff9a9a}
+.gate-err.on{display:block}
+[hidden]{display:none!important}
+@media (max-width:520px){
+  body{padding:24px 12px 60px}
+  .card{padding:18px;border-radius:22px}
+  .btn{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div class="badge">Только для владельца</div>
+    <h1>Все предложения</h1>
+    <p>Здесь видно всё, что написали на странице идей.</p>
+  </header>
+
+  <section class="card">
+    <form class="gate-box" id="gateForm" autocomplete="off">
+      <div class="gate-badge">Вход по коду</div>
+      <h2 class="gate-title">Введи код</h2>
+      <input type="password" id="gateCode" inputmode="numeric" maxlength="12" placeholder="Код" aria-label="Код доступа">
+      <button class="btn" type="submit">Войти</button>
+      <p class="gate-err" id="gateErr">Неверный код</p>
+    </form>
+
+    <div id="listBody" hidden>
+      <div class="list-head">
+        <h2 style="margin:0">Все предложения</h2>
+        <span class="count" id="count">0</span>
+      </div>
+      <div class="items" id="items"><div class="empty">Пока пусто.</div></div>
+      <p class="hint" id="sync">Список подтягивается из облака и GitHub Issues.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button class="btn ghost" type="button" id="refreshBtn">Обновить</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot"><a href="index.html">← Вернуться на сайт</a></p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const REPO='disalix/ekb-spb';
+const ISSUE_PREFIX='[Идея]';
+const LS='ekb_ideas_v1';
+// Shared cloud storage (textdb.online), same keys as in ideas.html.
+const CLOUD_BASE='https://textdb.online/';
+const CLOUD_KEY='disa_ideas_v1_9c4e';
+const CLOUD_IDX=CLOUD_KEY+'_idx';
+const CODE='0705';
+const KEY='ekb_owner_ok';
+const $=id=>document.getElementById(id);
+const itemsEl=$('items'),countEl=$('count'),toastEl=$('toast'),syncEl=$('sync');
+
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>toastEl.classList.remove('on'),2600)}
+function localAll(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return[]}}
+// UTF-8 safe base64, matching ideas.html.
+const decB64=s=>{const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new TextDecoder().decode(u)};
+async function fetchCloud(){
+  try{
+    const r=await fetch(CLOUD_BASE+CLOUD_IDX+'?t='+Date.now());
+    if(!r.ok)throw new Error('http '+r.status);
+    const t=(await r.text()).trim();
+    if(!t)return[];
+    const ids=JSON.parse(decB64(t));
+    if(!Array.isArray(ids)||!ids.length)return[];
+    const out=[];
+    for(let i=0;i<ids.length;i+=6){
+      const res=await Promise.all(ids.slice(i,i+6).map(async id=>{
+        try{
+          const rr=await fetch(CLOUD_BASE+CLOUD_KEY+'_'+id+'?t='+Date.now());
+          if(!rr.ok)return null;
+          const tx=(await rr.text()).trim();
+          if(!tx)return null;
+          const it=JSON.parse(decB64(tx));
+          return {cat:it.cat||'Идея',who:it.who||'',text:it.text||'',ts:it.ts||0,url:it.url||''};
+        }catch(e){return null}
+      }));
+      res.forEach(x=>{if(x)out.push(x)});
+    }
+    return out;
+  }catch(e){return null}
+}
+const fmtDate=ts=>{try{return new Date(ts).toLocaleString('ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function render(list){
+  countEl.textContent=list.length;
+  if(!list.length){itemsEl.innerHTML='<div class="empty">Пока пусто.</div>';return}
+  itemsEl.innerHTML=list.map((it,i)=>`
+    <article class="item" style="animation-delay:${Math.min(i*40,320)}ms">
+      <div class="top">
+        <span class="tag">${esc(it.cat||'Идея')}</span>
+        <span class="who">${esc(it.who||'Аноним')}</span>
+      </div>
+      <div class="txt">${esc(it.text||'')}</div>
+      <div class="when">${fmtDate(it.ts)}${it.url?` · <a href="${it.url}" target="_blank" rel="noopener">открыть</a>`:''}</div>
+    </article>`).join('');
+}
+
+async function fetchRemote(){
+  const ctrl=new AbortController();
+  const t=setTimeout(()=>ctrl.abort(),7000);
+  try{
+    const r=await fetch(`https://api.github.com/repos/${REPO}/issues?state=all&per_page=100&sort=created&direction=desc`,{signal:ctrl.signal,headers:{'Accept':'application/vnd.github+json'}});
+    if(!r.ok)throw new Error('http '+r.status);
+    const data=await r.json();
+    const ideas=data
+      .filter(i=>!i.pull_request&&(i.title||'').startsWith(ISSUE_PREFIX))
+      .map(i=>{
+        const m=(i.title||'').match(/^\[Идея\]\s*([^:]+):\s*(.*)$/);
+        return {
+          cat:m?m[1]:'Идея',
+          who:i.user?i.user.login:'',
+          text:(i.body||'').trim()||(m?m[2]:i.title),
+          ts:Date.parse(i.created_at)||Date.now(),
+          url:i.html_url
+        };
+      });
+    syncEl.textContent='Список загружен из GitHub Issues.';
+    return ideas;
+  }catch(e){
+    syncEl.textContent='GitHub недоступен — показаны идеи, сохранённые на этом устройстве.';
+    return null;
+  }finally{clearTimeout(t)}
+}
+
+async function loadAll(){
+  const [remote,cloud]=await Promise.all([fetchRemote(),fetchCloud()]);
+  const merged=[];
+  const seen=new Set();
+  const push=it=>{
+    const key=(it.text||'').trim().toLowerCase()+'|'+(it.ts||0);
+    if(seen.has(key))return;seen.add(key);merged.push(it);
+  };
+  (cloud||[]).forEach(push);
+  (remote||[]).forEach(push);
+  localAll().forEach(push);
+  merged.sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(cloud)syncEl.textContent='Список загружен: облако + GitHub Issues.';
+  else syncEl.textContent='Облако недоступно — показаны идеи, сохранённые на этом устройстве.';
+  render(merged);
+}
+
+// Owner gate: nothing is loaded or shown until the code is entered.
+(function(){
+  const form=$('gateForm'),input=$('gateCode'),err=$('gateErr'),body=$('listBody');
+  let unlocked=false;
+  const unlock=()=>{
+    if(unlocked)return;
+    unlocked=true;
+    body.hidden=false;
+    form.hidden=true;
+    try{sessionStorage.setItem(KEY,'1')}catch(e){}
+    loadAll();
+    setInterval(loadAll,60000);
+  };
+  try{if(sessionStorage.getItem(KEY)==='1')unlock()}catch(e){}
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(input.value.trim()===CODE){err.classList.remove('on');input.value='';unlock()}
+    else{err.classList.add('on');input.value='';input.focus()}
+  });
+})();
+
+$('refreshBtn').addEventListener('click',()=>{loadAll();toast('Обновляю список…')});
+</script>
+</body>
+</html>

@@ -3,15 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
-<title>Проверка связи: Екб — Питер</title>
+<title>Disa-music</title>
+<meta name="description" content="Disa-music — тесты, игры и музыка в одном месте.">
+<meta property="og:title" content="Disa-music">
+<meta property="og:description" content="Disa-music — тесты, игры и музыка в одном месте.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body data-theme="dark">
 <canvas id="topoCanvas"></canvas>
 <div class="stage">
+  <h1 class="brand" id="brandTitle"><span class="brand-txt"><i>D</i><i>i</i><i>s</i><i>a</i><i class="dash">-</i><i>m</i><i>u</i><i>s</i><i>i</i><i>c</i></span></h1>
   <div id="card" class="glass-card compact intro">
     <div class="start-menu">
       <button class="liquid-btn" onclick="openTests()"><span class="mb-ico"><svg viewBox="0 0 24 24"><path d="M12 3.2l1.7 4.3 4.3 1.7-4.3 1.7L12 15.2l-1.7-4.3L6 9.2l4.3-1.7L12 3.2z"/><path d="M18.4 15.1l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9.9-2.2z"/></svg></span><span class="mb-label">Тесты</span></button>
@@ -22,7 +27,23 @@
     <p class="menu-hint">Совет: нажми F11, чтобы открыть на весь экран</p>
   </div>
 </div>
-<button id="updBtn" class="upd-btn" onclick="openUpdates()" aria-label="Обновления">v1.2</button>
+<div class="fab-row">
+  <button id="ideaBtn" class="idea-fab" onclick="openIdeas()" aria-label="Предложи идею" title="Предложи идею"><span class="idea-ico">💡</span>Идея</button>
+  <button id="updBtn" class="upd-btn" onclick="openUpdates()" aria-label="Обновления">v1.6</button>
+</div>
 <script src="app.js"></script>
+<script>
+// Cache the shell so a normal reload is instant and always current (no Ctrl+F5).
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').then(()=>{
+      let reloaded=false;
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{
+        if(reloaded)return;reloaded=true;location.reload();
+      });
+    }).catch(()=>{});
+  });
+}
+</script>
 </body>
 </html>

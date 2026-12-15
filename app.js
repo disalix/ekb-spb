@@ -83,12 +83,17 @@ window.addSongs=async files=>{
   openMusicMenu();
 };
 let preloadStarted=false;
+// Buffering starts only when the player is opened, and only for the first
+// couple of songs: the first paint never waits for megabytes of audio.
+const PRELOAD_AUTO=2;
 function preloadAll(){
   if(preloadStarted)return;preloadStarted=true;
   let next=0;
   const worker=async()=>{
     while(next<tracks.length){
-      const tr=tracks[next++];
+      const idx=next++;
+      const tr=tracks[idx];
+      if(idx>=PRELOAD_AUTO){tr.preloadQueued=true;continue}
       await new Promise(res=>{
         const a=getMp3(tr);a.preload='auto';
         let done=false;
@@ -99,19 +104,115 @@ function preloadAll(){
       });
     }
   };
-  for(let k=0;k<3;k++)worker();
+  for(let k=0;k<PRELOAD_AUTO;k++)worker();
 }
 let curTrack=0,musicVol=.75,isPlaying=false,trackPos=0,stepIdx=-1,isSeeking=false;
 let audioCtx=null,analyser=null,anBuf=null;
+// EQ: 5-band parametric equalizer
+const EQ_BANDS=[
+  {freq:60,gain:0,type:'lowshelf',label:'Bass'},
+  {freq:230,gain:0,type:'peaking',label:'LowMid'},
+  {freq:910,gain:0,type:'peaking',label:'Mid'},
+  {freq:3600,gain:0,type:'peaking',label:'Pres.'},
+  {freq:12000,gain:0,type:'highshelf',label:'Treb.'}
+];
+let eqFilters=null,bassBoost=null,eqEnabled=false;
+// Gain range for every band: -20..+20 dB in 1 dB steps.
+const EQ_MAX=20;
+const EQ_PRESETS={
+  'Ровный':[0,0,0,0,0],
+  'Басс+':[20,10,0,0,4],
+  'Зал':[4,0,3,4,7],
+  'Голос':[-4,0,7,5,-3],
+  'Рок':[8,3,-1,4,8]
+};
+function initEQ(){
+  if(eqFilters||!audioCtx)return;
+  eqFilters=EQ_BANDS.map((b,i)=>{
+    const f=audioCtx.createBiquadFilter();
+    f.type=b.type;f.frequency.value=b.freq;
+    // Keep gains the user already set before audio was wired up.
+    f.gain.value=b.gain||0;
+    if(b.type==='peaking'){f.Q.value=1.2}
+    if(b.type==='lowshelf'){f.Q.value=.7}
+    if(b.type==='lowshelf'||b.type==='highshelf'){f.frequency.value=b.freq}
+    return f;
+  });
+  // Extra bass shaker after the 5-band chain: it follows the bass slider and
+  // adds up to +8 dB on top, so the bass really hits hard.
+  bassBoost=audioCtx.createBiquadFilter();
+  bassBoost.type='lowshelf';bassBoost.frequency.value=55;bassBoost.Q.value=.7;bassBoost.gain.value=0;
+  bassBoost.connect(analyser);
+}
+function chainEQ(){
+  if(!eqFilters||!analyser)return;
+  // Disconnect old chain if exists
+  try{eqFilters[0].disconnect()}catch(e){}
+  // Chain: filter0 → ... → filter4 → bassBoost → analyser
+  for(let i=0;i<eqFilters.length-1;i++) eqFilters[i].connect(eqFilters[i+1]);
+  eqFilters[eqFilters.length-1].connect(bassBoost||analyser);
+}
+// Reconnect the live source into the filter chain when the EQ panel is
+// opened for the first time. Without this the filters are created but the
+// source stays wired straight to the analyser, so EQ (and bass) does nothing.
+function ensureEQWired(){
+  const a=getMp3(tracks[curTrack]);
+  if(!a)return;
+  // Builds the AudioContext / filters on first use, then routes the current
+  // source through the EQ chain so bass and presets actually change the sound.
+  if(!attachAnalyser(a))return;
+  if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+  if(!a._src||!eqFilters)return;
+  try{
+    a._src.disconnect();
+    a._src.connect(eqFilters[0]);
+    chainEQ();
+  }catch(e){}
+}
+function setEQBand(i,gain){
+  if(!eqFilters)return;
+  eqFilters[i].gain.value=gain;
+  EQ_BANDS[i].gain=gain;
+  // The extra shaker follows the bass band so boosts really punch.
+  // Capped at +8 dB so a +20 dB bass boost does not clip the signal.
+  if(bassBoost)bassBoost.gain.value=Math.min(8,i===0?Math.max(0,gain)*.65:Math.max(0,EQ_BANDS[0].gain)*.65);
+}
+function applyEQPreset(name){
+  const vals=EQ_PRESETS[name];if(!vals)return;
+  vals.forEach((g,i)=>setEQBand(i,g));
+  // Update UI sliders
+  const panel=document.getElementById('eqPanel');
+  if(panel){
+    panel.querySelectorAll('.eq-band input[type=range]').forEach((sl,i)=>{
+      sl.value=vals[i];sl.style.setProperty('--p',((vals[i]+EQ_MAX)/(EQ_MAX*2)*100).toFixed(1)+'%');
+    });
+    panel.querySelectorAll('.eq-val').forEach((el,i)=>{el.textContent=(vals[i]>0?'+':'')+vals[i]+' dB'});
+    panel.querySelectorAll('.eq-preset').forEach(b=>{b.classList.toggle('on',b.textContent===name)});
+  }
+}
+function resetEQ(){
+  EQ_BANDS.forEach((_,i)=>setEQBand(i,0));
+  const panel=document.getElementById('eqPanel');
+  if(panel){
+    panel.querySelectorAll('.eq-band input[type=range]').forEach(sl=>{sl.value=0;sl.style.setProperty('--p','50%')});
+    panel.querySelectorAll('.eq-val').forEach(el=>{el.textContent='0 dB'});
+    panel.querySelectorAll('.eq-preset').forEach(b=>b.classList.remove('on'));
+  }
+}
 function attachAnalyser(a){
   // On file:// the audio element is treated as cross-origin, so routing it
   // through Web Audio silences playback. Keep native audio there instead.
   if(location.protocol==='file:')return false;
-  if(audioCtx&&a._src)return true;
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
     if(!audioCtx){audioCtx=new AC();analyser=audioCtx.createAnalyser();analyser.fftSize=512;analyser.smoothingTimeConstant=.78;anBuf=new Uint8Array(analyser.fftSize);analyser.connect(audioCtx.destination)}
-    if(!a._src){a._src=audioCtx.createMediaElementSource(a);a._src.connect(analyser)}
+    if(!a._src){
+      a._src=audioCtx.createMediaElementSource(a);
+      // Init EQ filters and chain: src → eq → analyser → destination
+      initEQ();
+      if(eqFilters){a._src.connect(eqFilters[0]);chainEQ();}
+      else{a._src.connect(analyser)}
+    }
     if(audioCtx.state==='suspended')audioCtx.resume();
     return true;
   }catch(e){return false}
@@ -136,6 +237,8 @@ function getMp3(tr){
   tr._a=a;return a;
 }
 const fmtTime=s=>{if(!isFinite(s)||s<0)s=0;const t=Math.floor(s),m=Math.floor(t/60),r=t%60;return `${m}:${r<10?'0':''}${r}`};
+// Russian plural for counters like "23 трека".
+const plural=(n,one,few,many)=>{const a=Math.abs(n)%100,b=a%10;if(a>10&&a<20)return many;if(b>1&&b<5)return few;if(b===1)return one;return many};
 // Keep the filled part of a slider in sync with its value (no inline background).
 function fillSlider(el){
   if(!el)return;
@@ -155,6 +258,7 @@ const ICON_PREV='<svg viewBox="0 0 24 24"><path d="M11.5 17.5 5 12l6.5-5.5M19 17
 const ICON_NEXT='<svg viewBox="0 0 24 24"><path d="M12.5 17.5 19 12l-6.5-5.5M5 17.5 11.5 12 5 6.5"/></svg>';
 const ICON_REPEAT='<svg viewBox="0 0 24 24"><path d="M17 2.5 20.5 6 17 9.5"/><path d="M3.5 12V9.5A3.5 3.5 0 0 1 7 6h13"/><path d="M7 21.5 3.5 18 7 14.5"/><path d="M20.5 12v2.5A3.5 3.5 0 0 1 17 18H4"/></svg>';
 const ICON_REPEAT_ONE='<svg viewBox="0 0 24 24"><path d="M17 2.5 20.5 6 17 9.5"/><path d="M3.5 12V9.5A3.5 3.5 0 0 1 7 6h13"/><path d="M7 21.5 3.5 18 7 14.5"/><path d="M20.5 12v2.5A3.5 3.5 0 0 1 17 18H4"/><path d="M11.4 10.6 12.8 9.8v4.6" stroke-width="1.9"/></svg>';
+const ICON_EQ='<svg viewBox="0 0 24 24"><path d="M5 4v16M9.5 8v8M14 3v18M18.5 9v6"/></svg>';
 const ICON_SHUFFLE='<svg viewBox="0 0 24 24"><path d="M3 6.5h3.2c1.5 0 2.9.7 3.8 1.9l4 5.2c.9 1.2 2.3 1.9 3.8 1.9H21"/><path d="M18.4 12.9 21 15.5l-2.6 2.6"/><path d="M3 17.5h3.2c1.5 0 2.9-.7 3.8-1.9l1.1-1.4"/><path d="M13.6 9.4l1.1-1.4c.9-1.2 2.3-1.9 3.8-1.9H21"/><path d="M18.4 3.5 21 6.1l-2.6 2.6"/></svg>';
 function updateMusicUI(){
   const tr=tracks[curTrack],b=document.getElementById('mToggle'),c=document.getElementById('mCur'),d=document.getElementById('mDur'),sk=document.getElementById('mSeek');
@@ -187,7 +291,7 @@ function pauseAll(){
 }
 window.selectTrack=i=>{
   pauseAll();curTrack=i;trackPos=0;stepIdx=-1;
-  const a=getMp3(tracks[i]);a.currentTime=0;a.volume=musicVol;
+  const a=getMp3(tracks[i]);a.currentTime=0;a.volume=musicVol;a.preload='auto';
   attachAnalyser(a);a.play().catch(()=>{});isPlaying=true;updateMusicUI();
 };
 window.toggleMusic=()=>{
@@ -239,7 +343,9 @@ window.openMusicMenu=()=>{
   transitionCard(()=>{
     const tr=tracks[curTrack];
     const list=tracks.map((t,i)=>`<button id="tB_${i}" class="track-btn ${i===curTrack?'active':''}" onclick="selectTrack(${i})"><span class="track-title">${t.title}<span class="opt-sub">${t.sub}</span></span><span id="tS_${i}" class="track-sub">${i===curTrack?(isPlaying?'Играет':'Выбран'):(t.dur?fmtTime(t.dur):'—')}</span></button>`).join('');
-    card.innerHTML=`<div class="music-panel"><div class="step-badge">Плеер · ${tracks.length} трека</div><h2 class="music-phrase" id="musicPhrase">${MUSIC_PHRASES[phraseIdx]||MUSIC_PHRASES[0]}</h2><div class="track-scroll" id="trackScroll"><div class="track-list">${list}</div></div><div class="music-controls"><div class="now-playing ${isPlaying?'playing':''}" id="mNow"><span class="np-bars"><i></i><i></i><i></i><i></i></span><div class="np-text"><span class="np-title" id="mNowTitle">${tr.title}</span><span class="np-sub" id="mNowSub">${tr.sub}</span></div></div><div><input type="range" id="mSeek" class="glass-slider" min="0" max="${tr.dur||0}" step="0.1" value="${trackPos}" oninput="onSeekIn(this.value)" onchange="onSeekCh(this.value)"><div class="time-row"><span id="mCur">${fmtTime(trackPos)}</span><span id="mDur">${fmtTime(tr.dur)}</span></div></div><div class="transport-row"><button id="mRepeat" class="t-btn side ${repeatMode>0?'on':''}" onclick="cycleRepeat()" aria-label="Повтор" title="Повтор">${repeatMode===2?ICON_REPEAT_ONE:ICON_REPEAT}</button><button class="t-btn" onclick="prevTrack()" aria-label="Назад">${ICON_PREV}</button><button id="mToggle" class="t-btn main" onclick="toggleMusic()" aria-label="Плей/пауза">${isPlaying?ICON_PAUSE:ICON_PLAY}</button><button class="t-btn" onclick="nextTrack()" aria-label="Вперёд">${ICON_NEXT}</button><button class="t-btn side" onclick="randomTrack()" aria-label="Случайный трек" title="Случайная песня">${ICON_SHUFFLE}</button></div><div class="volume-row"><span>Громкость</span><input type="range" class="glass-slider" min="0" max="1" step="0.01" value="${musicVol}" oninput="setVol(this.value)"></div></div><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button><button class="liquid-btn small" onclick="pickSong()">+ Добавить песню</button></div><input type="file" id="songPick" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden onchange="addSongs(this.files)"></div>`;
+    // Fit the player into the viewport so the bottom buttons are never cut off.
+    card.classList.add('music-mode');
+    card.innerHTML=`<div class="music-panel"><div class="step-badge">Плеер · ${tracks.length} ${plural(tracks.length,'трек','трека','треков')}</div><h2 class="music-phrase" id="musicPhrase">${MUSIC_PHRASES[phraseIdx]||MUSIC_PHRASES[0]}</h2><div class="track-wrap"><div class="track-scroll" id="trackScroll"><div class="track-list">${list}</div></div></div><div class="music-controls"><div class="now-playing ${isPlaying?'playing':''}" id="mNow"><span class="np-bars"><i></i><i></i><i></i><i></i></span><div class="np-text"><span class="np-title" id="mNowTitle">${tr.title}</span><span class="np-sub" id="mNowSub">${tr.sub}</span></div></div><div><input type="range" id="mSeek" class="glass-slider" min="0" max="${tr.dur||0}" step="0.1" value="${trackPos}" oninput="onSeekIn(this.value)" onchange="onSeekCh(this.value)"><div class="time-row"><span id="mCur">${fmtTime(trackPos)}</span><span id="mDur">${fmtTime(tr.dur)}</span></div></div><div class="transport-row"><button id="mRepeat" class="t-btn side ${repeatMode>0?'on':''}" onclick="cycleRepeat()" aria-label="Повтор" title="Повтор">${repeatMode===2?ICON_REPEAT_ONE:ICON_REPEAT}</button><button class="t-btn" onclick="prevTrack()" aria-label="Назад">${ICON_PREV}</button><button id="mToggle" class="t-btn main" onclick="toggleMusic()" aria-label="Плей/пауза">${isPlaying?ICON_PAUSE:ICON_PLAY}</button><button class="t-btn" onclick="nextTrack()" aria-label="Вперёд">${ICON_NEXT}</button><button class="t-btn side" onclick="randomTrack()" aria-label="Случайный трек" title="Случайная песня">${ICON_SHUFFLE}</button></div><div class="volume-row"><span>Громкость</span><input type="range" class="glass-slider" min="0" max="1" step="0.01" value="${musicVol}" oninput="setVol(this.value)"></div></div><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div><input type="file" id="songPick" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden onchange="addSongs(this.files)"></div>`;
     const a=getMp3(tr);if(a&&a.duration)tr.dur=a.duration;
     const sc=document.getElementById('trackScroll');
       if(sc){
@@ -277,7 +383,74 @@ window.openMusicMenu=()=>{
         if(act)act.scrollIntoView({block:'center'});
       }
     startPhraseRotator();
+    showEQUI();
+    // Start buffering the first songs only now, after the player is on screen.
+    setTimeout(preloadAll,700);
   });
+};
+// === EQ UI: side button + panel ===
+let eqPanelOpen=false;
+function showEQUI(){
+  let btn=document.getElementById('eqToggle');
+  if(!btn){
+    btn=document.createElement('button');
+    btn.id='eqToggle';btn.className='eq-toggle in-panel visible pulse';
+    btn.setAttribute('aria-label','Эквалайзер');
+    btn.title='Эквалайзер';
+    btn.innerHTML=ICON_EQ;
+    btn.onclick=toggleEQPanel;
+  }
+  // The EQ button lives right next to the track list, where the user pointed.
+  const wrap=document.querySelector('.music-panel .track-wrap');
+  if(wrap&&btn.parentElement!==wrap)wrap.appendChild(btn);
+  else if(!wrap&&!btn.parentElement)document.body.appendChild(btn);
+  btn.classList.add('visible','pulse');
+  // Create panel if not exists
+  if(!document.getElementById('eqPanel')){
+    const panel=document.createElement('div');
+    panel.id='eqPanel';panel.className='eq-panel';
+    let html='<div class="eq-head"><h4>Эквалайзер</h4><button class="eq-close" onclick="toggleEQPanel()" aria-label="Закрыть" title="Закрыть">✕</button></div><div class="eq-bands">';
+    EQ_BANDS.forEach((b,i)=>{
+      html+=`<div class="eq-band"><label>${b.label}</label><input type="range" min="-${EQ_MAX}" max="${EQ_MAX}" step="1" value="0" data-band="${i}" oninput="onEQSlide(this)" style="--p:50%"><span class="eq-val">0 dB</span></div>`;
+    });
+    html+='</div><div class="eq-presets">';
+    Object.keys(EQ_PRESETS).forEach(name=>{
+      html+=`<button class="eq-preset" onclick="applyEQPreset('${name}')">${name}</button>`;
+    });
+    html+='</div><button class="eq-reset" onclick="resetEQ()">Сбросить</button>';
+    panel.innerHTML=html;
+    document.body.appendChild(panel);
+  }
+}
+function hideEQUI(){
+  const btn=document.getElementById('eqToggle');
+  const panel=document.getElementById('eqPanel');
+  if(btn){btn.classList.remove('visible','pulse','open')}
+  if(panel){panel.classList.remove('open')}
+  eqPanelOpen=false;
+}
+function toggleEQPanel(){
+  const panel=document.getElementById('eqPanel');
+  const btn=document.getElementById('eqToggle');
+  if(!panel||!btn)return;
+  ensureEQWired();
+  eqPanelOpen=!eqPanelOpen;
+  panel.classList.toggle('open',eqPanelOpen);
+  btn.classList.toggle('open',eqPanelOpen);
+  if(eqPanelOpen){btn.classList.remove('pulse')}
+  else{btn.classList.add('pulse')}
+}
+window.onEQSlide=function(el){
+  const i=Number(el.dataset.band);
+  const v=Math.round(Number(el.value));
+  el.value=v;
+  el.style.setProperty('--p',((v+EQ_MAX)/(EQ_MAX*2)*100).toFixed(1)+'%');
+  const valEl=el.parentElement.querySelector('.eq-val');
+  if(valEl)valEl.textContent=(v>0?'+':'')+v+' dB';
+  setEQBand(i,v);
+  // Deselect presets
+  const panel=document.getElementById('eqPanel');
+  if(panel)panel.querySelectorAll('.eq-preset').forEach(b=>b.classList.remove('on'));
 };
 let canvas=document.getElementById('topoCanvas');
 const SPEED=reduceMotion?.15:.7,RADIUS=210,PUSH=.55,DENT=.4;
@@ -375,15 +548,21 @@ renderer.draw();requestAnimationFrame(()=>canvas.classList.add('ready'));request
   await loadUserTracks();
   shuffleArr(tracks);
   if(curTrack>=tracks.length)curTrack=0;
-  preloadAll();
 })();
 let busy=false;
 const card=document.getElementById('card'),wait=ms=>new Promise(r=>setTimeout(r,reduceMotion?0:ms));
+// The brand title sits above the card and is only shown in the main menu.
+const brandTitle=document.getElementById('brandTitle');
+if(brandTitle){
+  const syncBrand=()=>document.body.classList.toggle('menu-mode',!!card.querySelector('.start-menu'));
+  new MutationObserver(syncBrand).observe(card,{childList:true,subtree:true});
+  syncBrand();
+}
 card.addEventListener('animationend',e=>{if(e.target===card)card.classList.remove('intro')});
 function prepareReveal(){
   let i=0;
   Array.from(card.children).forEach(el=>{
-    if(el.classList.contains('options')||el.classList.contains('start-menu')||el.classList.contains('music-panel')||el.classList.contains('s-group'))Array.from(el.children).forEach(c=>{c.classList.add('rv');c.style.setProperty('--i',i++)});
+    if(el.classList.contains('options')||el.classList.contains('start-menu')||el.classList.contains('music-panel')||el.classList.contains('s-group')||el.classList.contains('upd-list'))Array.from(el.children).forEach(c=>{c.classList.add('rv');c.style.setProperty('--i',i++)});
     else{el.classList.add('rv');el.style.setProperty('--i',i++)}
   });
 }
@@ -395,8 +574,10 @@ async function transitionCard(renderFn,holdMs=0,makeCompact=false){
     const startRect=card.getBoundingClientRect();
     card.style.width=startRect.width+'px';card.style.height=startRect.height+'px';
     card.classList.remove('intro','enter');card.classList.add('leaving');
-    await wait(240);
+    const hiQ=S.quality!=='low';
+    await wait(hiQ?330:200);
     makeCompact?card.classList.add('compact'):card.classList.remove('compact');
+    card.classList.remove('music-mode');
     card.style.transition='none';
     card.style.width=makeCompact?'270px':'';
     card.style.height='auto';
@@ -406,7 +587,7 @@ async function transitionCard(renderFn,holdMs=0,makeCompact=false){
     void card.offsetHeight;
     card.style.transition='';card.style.width=endRect.width+'px';card.style.height=endRect.height+'px';
     card.classList.add('enter');card.classList.remove('leaving');
-    await wait(580);
+    await wait(hiQ?780:520);
     card.style.width='';card.style.height='';
   }finally{busy=false}
   const inp=document.getElementById('pvzInput');if(inp)inp.focus();
@@ -419,7 +600,7 @@ const MB_ICONS={
 };
 const menuHTML=`<div class="start-menu"><button class="liquid-btn" onclick="openTests()"><span class="mb-ico">${MB_ICONS.tests}</span><span class="mb-label">Тесты</span></button><button class="liquid-btn" onclick="openGames()"><span class="mb-ico">${MB_ICONS.games}</span><span class="mb-label">Игры</span></button><button class="liquid-btn" onclick="openMusicMenu()"><span class="mb-ico">${MB_ICONS.music}</span><span class="mb-label">Музыка</span></button><button class="liquid-btn" onclick="openSettings()"><span class="mb-ico">${MB_ICONS.settings}</span><span class="mb-label">Настройки</span></button></div>`;
 window.returnToMenu=()=>{
-  stopGameLoop();curTest=null;
+  stopGameLoop();curTest=null;hideEQUI();
   transitionCard(()=>{card.innerHTML=menuHTML},0,true);
 };
 const TESTS=[
@@ -636,7 +817,7 @@ const TESTS=[
 let curTest=null,testStep=0,testScores=[];
 let testsPage=0;
 const TESTS_PER_PAGE=6;
-window.openTests=()=>{stopGameLoop();curTest=null;transitionCard(renderTestList)};
+window.openTests=()=>{stopGameLoop();curTest=null;hideEQUI();transitionCard(renderTestList)};
 function renderTestList(){
   const pages=Math.ceil(TESTS.length/TESTS_PER_PAGE);
   if(testsPage>=pages)testsPage=pages-1;
@@ -700,18 +881,23 @@ window.paintSliders=()=>{
 };
 window.setLineColor=c=>{S.lineColor=c;saveSettings();syncBgLock()};
 window.openSettings=()=>{
+  hideEQUI();
   transitionCard(()=>{
     card.innerHTML=`<div><div class="step-badge">Настройки</div><h2>Внешний вид</h2><div class="s-group"><div class="s-row"><span>Тема</span><div class="seg" id="segTheme"><button data-v="light" onclick="setTheme('light')">Светлая</button><button data-v="dark" onclick="setTheme('dark')">Тёмная</button></div></div><div class="s-row"><span>Графика<div class="s-val" style="font-size:.68rem;margin-top:3px">высокая — рекомендуется</div></span><div class="seg" id="segQual"><button data-v="low" onclick="setQuality('low')">Низкая</button><button data-v="high" onclick="setQuality('high')">Высокая</button></div></div></div><p class="game-hint" style="margin:2px 0 14px">Высокая графика — детализированные линии фона, размытие стекла, зеркальные блики и прорисованные игры. Низкая — максимально плавно и экономно.</p><div class="s-group" id="bgGroup"><div class="s-row s-col" id="speedRow"><div class="s-head"><span>Скорость фона</span><span class="s-val" id="vSpeed">100%</span></div><div class="s-slider"><input type="range" class="glass-slider" min="0.25" max="2.5" step="0.05" value="${S.bgSpeed}" oninput="setBgSpeed(this.value)"></div></div><div class="s-row s-col"><div class="s-head"><span>Количество линий</span><span class="s-val" id="vLines">${S.lines} шт</span></div><div class="s-slider"><input type="range" class="glass-slider" min="4" max="20" step="1" value="${S.lines}" oninput="setLines(this.value)"></div></div><div class="s-row s-col"><div class="s-head"><span>Цвет линий</span><span class="s-val" id="vColor">${COLOR_LABEL[S.lineColor]||''}</span></div><div class="sw-row"><button class="sw" data-c="white" style="background:linear-gradient(135deg,#fff,#1c1c1e)" onclick="setLineColor('white')" aria-label="Моно"></button><button class="sw" data-c="ice" style="background:#96cdff" onclick="setLineColor('ice')" aria-label="Лёд"></button><button class="sw" data-c="violet" style="background:#c396ff" onclick="setLineColor('violet')" aria-label="Фиалка"></button><button class="sw" data-c="mint" style="background:#78f0c8" onclick="setLineColor('mint')" aria-label="Мята"></button><button class="sw" data-c="ember" style="background:#ffa578" onclick="setLineColor('ember')" aria-label="Янтарь"></button><button class="sw rainbow" data-c="rainbow" onclick="setLineColor('rainbow')" aria-label="Радуга"></button></div></div><div class="s-row"><span class="auto-badge" id="bgAuto">Ручная настройка</span></div></div><p class="game-hint" style="margin-top:2px">Пока играет музыка, скорость фона подстраивается сама: чем громче трек, тем быстрее. Цвет и количество линий можно менять в любой момент. Поставь на паузу — вернёшь ручную скорость.</p><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
     syncSegs();syncBgLock();paintSliders();
   });
 };
 const UPDATES=[
-  {b:'Подсказка в меню',d:'Внизу главного меню появилась подсказка про F11 — полный экран.'}
+  {b:'Музыка: список и кнопки',d:'В списке теперь видно около трёх песен, а нижние кнопки, громкость и «В меню» всегда остаются в экране — на любом размере окна. Кнопка «Добавить песню» убрана.'},
+  {b:'Эквалайзер: до ±20 dB',d:'Диапазон ползунков расширен до ±20 dB (шаг 1 dB), пресет «Басс+» реально усиливает низкие частоты, цифры dB больше не переносятся на вторую строку, а крестик в шапке закрывает панель.'},
+  {b:'Идеи → админка',d:'Идея, отправленная со страницы «Идея», сразу появляется в админке без GitHub-аккаунта — через общее облачное хранилище. Почта осталась запасным способом.'},
+  {b:'Графика на высокой',d:'Более мягкие блики стекла, плавные переходы и живые анимации меню, карточек и плеера. На низкой графике всё по-прежнему статично и быстро.'},
+  {b:'Быстрая загрузка',d:'Страница кэшируется и обновляется сама — Ctrl+F5 больше не нужен. Песни подгружаются порциями, а не все 23 сразу.'}
 ];
 window.openUpdates=()=>{
-  stopGameLoop();
+  stopGameLoop();hideEQUI();
   transitionCard(()=>{
-    card.innerHTML=`<div><div class="step-badge">Что нового</div><div class="upd-ver">Версия 1.2</div><div class="upd-date">14 декабря 2026 · мелкие улучшения</div><div class="upd-list">${UPDATES.map(u=>`<div class="upd-item"><span class="upd-dot"></span><span><b>${u.b}.</b> ${u.d}</span></div>`).join('')}</div><p class="game-hint" style="margin:0 0 12px">Обновления каждый день в 00:00 — новые песни и улучшения.</p><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
+    card.innerHTML=`<div><div class="step-badge">Что нового</div><div class="upd-ver">Версия 1.6</div><div class="upd-date">15 декабря 2026 · музыка, эквалайзер, идеи</div><div class="upd-list">${UPDATES.map(u=>`<div class="upd-item"><span class="upd-dot"></span><span><b>${u.b}.</b> ${u.d}</span></div>`).join('')}</div><p class="game-hint" style="margin:0 0 12px">Обновления каждый день в 00:00 — новые песни и улучшения.</p><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
   });
 };
 const GAMES={
@@ -745,8 +931,13 @@ const TETRIS_TUNE={
 let gameAnimId=null,gameCleanup=null;
 window.restartMiniGame=()=>{};
 function stopGameLoop(){if(gameAnimId){cancelAnimationFrame(gameAnimId);gameAnimId=null}if(gameCleanup){gameCleanup();gameCleanup=null}}
+// Opens the separate ideas site (form + list of everything sent so far).
+window.openIdeas=()=>{
+  const w=window.open('ideas.html','ekb_ideas','noopener');
+  if(!w)location.href='ideas.html';
+};
 window.openGames=()=>{
-  stopGameLoop();
+  stopGameLoop();hideEQUI();
   transitionCard(()=>{
     card.innerHTML=`<div><div class="step-badge">Игры</div><h2>Во что поиграем?</h2><div class="options">${Object.entries(GAMES).map(([id,g])=>`<button class="option-btn" onclick="startGame('${id}')"><span class="opt-title">${g.title}</span><span class="opt-sub">${g.sub}</span></button>`).join('')}</div><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
   });
@@ -990,6 +1181,10 @@ function initFlappy(mode){
     }
     pipes.forEach(p=>{
       if(hi){
+        // Soft drop shadow so pipes read as solid objects, not flat strips.
+        ctx.save();
+        ctx.shadowColor=dark?'rgba(0,0,0,.5)':'rgba(0,0,0,.26)';
+        ctx.shadowBlur=16;ctx.shadowOffsetX=3;ctx.shadowOffsetY=6;
         const pg=ctx.createLinearGradient(p.x,0,p.x+PW,0);
         pg.addColorStop(0,`rgba(${fg},.34)`);pg.addColorStop(.5,`rgba(${fg},.22)`);pg.addColorStop(1,`rgba(${fg},.13)`);
         ctx.fillStyle=pg;
@@ -1000,6 +1195,7 @@ function initFlappy(mode){
         rrPath(ctx,p.x-3,p.top+p.gap-1,PW+6,10,4);ctx.fill();
         ctx.fillStyle=`rgba(${fg},.12)`;
         ctx.fillRect(p.x+PW*.62,-12,2.5,p.top+12);ctx.fillRect(p.x+PW*.62,p.top+p.gap,2.5,gh-(p.top+p.gap)+12);
+        ctx.restore();
       }else{
         ctx.fillStyle=`rgba(${fg},.26)`;
         rrPath(ctx,p.x,-12,PW,p.top+12,7);ctx.fill();
@@ -1020,6 +1216,8 @@ function initFlappy(mode){
       const flap=Math.sin(tAcc*16)*.7;
       ctx.save();
       ctx.translate(bx,by);ctx.rotate(tilt);
+      ctx.shadowColor=dark?'rgba(0,0,0,.55)':'rgba(0,0,0,.3)';
+      ctx.shadowBlur=20;ctx.shadowOffsetY=7;
       ctx.save();ctx.translate(-R*.25,-R*.1);ctx.rotate(-.35+flap*.55);
       ctx.fillStyle=dark?'rgba(255,255,255,.78)':'rgba(28,28,30,.78)';
       ctx.beginPath();ctx.ellipse(-R*.45,0,R*.72,R*.36,0,0,6.283);ctx.fill();
@@ -1184,6 +1382,10 @@ function initTetris(mode){
     const rad=Math.max(2,w*.2);
     ctx.globalAlpha=alpha;
     ctx.fillStyle=color;
+    // Dark drop shadow first, then the coloured glow on top of it.
+    if(hi){ctx.shadowColor=dark?'rgba(0,0,0,.6)':'rgba(0,0,0,.3)';ctx.shadowBlur=w*.3;ctx.shadowOffsetY=w*.12}
+    rrPath(ctx,x+1,y+1,w-2,w-2,rad);ctx.fill();
+    ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
     if(hi){ctx.shadowColor=color;ctx.shadowBlur=w*.5}
     rrPath(ctx,x+1,y+1,w-2,w-2,rad);ctx.fill();
     ctx.shadowColor='transparent';ctx.shadowBlur=0;
