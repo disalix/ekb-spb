@@ -84,6 +84,13 @@ button{font-family:var(--font);cursor:pointer;border-radius:15px;transition:tran
 .item .when{font-size:.7rem;color:var(--sub2);margin-top:7px;font-variant-numeric:tabular-nums}
 .item a{color:#9ecbff;text-decoration:none;font-size:.74rem}
 .item a:hover{text-decoration:underline}
+/* Per-item delete checkbox + the "Очистить выбранное" action */
+.item{display:flex;align-items:flex-start;gap:12px}
+.item .del{flex:0 0 auto;margin-top:2px;width:19px;height:19px;accent-color:#ff6b6b;cursor:pointer}
+.item .body{flex:1;min-width:0}
+.item.sel{border-color:#ff6b6b;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 1px rgba(255,107,107,.35)}
+.btn.danger{background:linear-gradient(180deg,rgba(255,107,107,.4),rgba(255,107,107,.15));border-color:rgba(255,107,107,.6)}
+.btn.danger:hover{background:linear-gradient(180deg,rgba(255,107,107,.55),rgba(255,107,107,.22))}
 .empty{text-align:center;color:var(--sub2);font-size:.88rem;padding:22px 0}
 .toast{
   position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:20;
@@ -136,6 +143,7 @@ button{font-family:var(--font);cursor:pointer;border-radius:15px;transition:tran
       <p class="hint" id="sync">Список подтягивается из облака и GitHub Issues.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
         <button class="btn ghost" type="button" id="refreshBtn">Обновить</button>
+        <button class="btn danger" type="button" id="clearBtn" hidden>Очистить выбранное</button>
       </div>
     </div>
   </section>
@@ -178,7 +186,7 @@ async function fetchCloud(){
           const tx=(await rr.text()).trim();
           if(!tx)return null;
           const it=JSON.parse(decB64(tx));
-          return {cat:it.cat||'Идея',who:it.who||'',text:it.text||'',ts:it.ts||0,url:it.url||''};
+          return {id:id,cat:it.cat||'Идея',who:it.who||'',text:it.text||'',ts:it.ts||0,url:it.url||''};
         }catch(e){return null}
       }));
       res.forEach(x=>{if(x)out.push(x)});
@@ -189,19 +197,84 @@ async function fetchCloud(){
 const fmtDate=ts=>{try{return new Date(ts).toLocaleString('ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
+let current=[];
+function updateClearBtn(){
+  const sel=itemsEl.querySelectorAll('.del:checked');
+  $('clearBtn').hidden=sel.length===0;
+  $('clearBtn').textContent=sel.length?('Очистить выбранное ('+sel.length+')'):'';
+}
 function render(list){
+  current=list;
   countEl.textContent=list.length;
+  $('clearBtn').hidden=true;
   if(!list.length){itemsEl.innerHTML='<div class="empty">Пока пусто.</div>';return}
   itemsEl.innerHTML=list.map((it,i)=>`
     <article class="item" style="animation-delay:${Math.min(i*40,320)}ms">
-      <div class="top">
-        <span class="tag">${esc(it.cat||'Идея')}</span>
-        <span class="who">${esc(it.who||'Аноним')}</span>
+      <input type="checkbox" class="del" data-i="${i}" aria-label="Удалить это предложение">
+      <div class="body">
+        <div class="top">
+          <span class="tag">${esc(it.cat||'Идея')}</span>
+          <span class="who">${esc(it.who||'Аноним')}</span>
+        </div>
+        <div class="txt">${esc(it.text||'')}</div>
+        <div class="when">${fmtDate(it.ts)}${it.url?` · <a href="${it.url}" target="_blank" rel="noopener">открыть</a>`:''}</div>
       </div>
-      <div class="txt">${esc(it.text||'')}</div>
-      <div class="when">${fmtDate(it.ts)}${it.url?` · <a href="${it.url}" target="_blank" rel="noopener">открыть</a>`:''}</div>
     </article>`).join('');
 }
+// Cloud delete: overwrite the record with an empty value and drop it from the index.
+async function cloudDeleteIds(ids){
+  const drop=new Set(ids);
+  for(const id of ids){
+    try{await fetch(CLOUD_BASE+'update/?key='+encodeURIComponent(CLOUD_KEY+'_'+id),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'value='})}catch(e){}
+  }
+  try{
+    const r=await fetch(CLOUD_BASE+CLOUD_IDX+'?t='+Date.now());
+    const t=(await r.text()).trim();
+    const idx=t?JSON.parse(decB64(t)):[];
+    const next=Array.isArray(idx)?idx.filter(x=>!drop.has(x)):[];
+    const enc=s=>{const u=new TextEncoder().encode(s);let b='';for(let i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b)};
+    await fetch(CLOUD_BASE+'update/?key='+encodeURIComponent(CLOUD_IDX),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'value='+encodeURIComponent(enc(JSON.stringify(next)))});
+  }catch(e){}
+}
+$('clearBtn').addEventListener('click',async()=>{
+  const boxes=[...itemsEl.querySelectorAll('.del:checked')];
+  if(!boxes.length)return;
+  const pick=boxes.map(cb=>current[Number(cb.dataset.i)]).filter(Boolean);
+  const cloudIds=pick.map(it=>it.id).filter(Boolean);
+  const ghNums=pick.map(it=>{const m=(it.url||'').match(/issues\/(\d+)/);return m?m[1]:null}).filter(Boolean);
+  let localRemoved=0;
+  if(ghNums.length||cloudIds.length||pick.length){
+    // Remove local copies that match the selected ideas.
+    try{
+      const all=localAll();
+      const keys=new Set(pick.map(it=>(it.text||'').trim().toLowerCase()));
+      const rest=all.filter(r=>!keys.has((r.text||'').trim().toLowerCase()));
+      localRemoved=all.length-rest.length;
+      localStorage.setItem(LS,JSON.stringify(rest));
+    }catch(e){}
+  }
+  if(cloudIds.length)await cloudDeleteIds(cloudIds);
+  let ghDone=0;
+  for(const n of ghNums){
+    try{
+      const r=await fetch(`https://api.github.com/repos/${REPO}/issues/${n}`,{method:'PATCH',headers:{'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({state:'closed'})});
+      if(r.ok)ghDone++;
+    }catch(e){}
+  }
+  const parts=[];
+  if(cloudIds.length)parts.push('облако: '+cloudIds.length);
+  if(ghDone)parts.push('GitHub: '+ghDone+' закрыто');
+  if(localRemoved)parts.push('локально: '+localRemoved);
+  if(!parts.length)parts.push('удалить нечего — записи только на других устройствах');
+  toast('Очищено. '+parts.join(' · '));
+  loadAll();
+});
+itemsEl.addEventListener('change',e=>{
+  if(e.target.classList.contains('del')){
+    e.target.closest('.item').classList.toggle('sel',e.target.checked);
+    updateClearBtn();
+  }
+});
 
 async function fetchRemote(){
   const ctrl=new AbortController();

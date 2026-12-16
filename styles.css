@@ -151,12 +151,15 @@ body[data-quality="low"] .track-btn.flash{animation:none}
 /* Music screen: the card stretches to the full viewport height, the track list
    takes the free space (about three tracks) and the controls with volume and
    the bottom button always stay visible. */
+/* The card fills the viewport height and the track list takes all the free
+   space, so there is no dead gap under the songs. */
 .glass-card.music-mode{display:flex;flex-direction:column;max-width:620px;height:calc(100vh - 20px);height:calc(100svh - 20px);max-height:none;padding:18px 22px}
 .stage:has(> .glass-card.music-mode){justify-content:flex-start;padding-top:10px;padding-bottom:10px;overflow:hidden}
 .glass-card.music-mode .music-panel{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;width:100%}
 .glass-card.music-mode .track-wrap{flex:1 1 auto;min-height:0;width:100%}
-/* Show about three tracks; the EQ button stretches along the same height */
-.glass-card.music-mode .track-scroll{flex:1 1 auto;width:100%;min-width:0;min-height:0;max-height:210px}
+/* The list grows to fill every pixel left over; the EQ button stretches
+   along the same height. */
+.glass-card.music-mode .track-scroll{flex:1 1 auto;width:100%;min-width:0;min-height:0;max-height:none}
 .glass-card.music-mode .music-controls,.glass-card.music-mode .final-actions,.glass-card.music-mode .step-badge,.glass-card.music-mode .music-phrase{flex:0 0 auto}
 /* Tighter vertical rhythm on the player: more tracks visible, nothing clipped */
 .glass-card.music-mode .music-phrase{margin-bottom:6px;font-size:1.02rem}
@@ -387,7 +390,6 @@ body[data-quality="low"] .eq-panel{backdrop-filter:none;-webkit-backdrop-filter:
   .glass-card.music-mode{padding:12px 16px}
   .glass-card.music-mode .music-phrase{font-size:.95rem;margin-bottom:2px}
   .glass-card.music-mode .music-panel{gap:5px}
-  .glass-card.music-mode .track-scroll{max-height:150px}
   .glass-card.music-mode .track-btn{padding:7px 12px}
   .glass-card.music-mode .music-controls{padding:8px 12px 6px;gap:6px;margin-top:2px}
   .glass-card.music-mode .now-playing{padding:6px 10px}
@@ -397,7 +399,6 @@ body[data-quality="low"] .eq-panel{backdrop-filter:none;-webkit-backdrop-filter:
   .glass-card.music-mode .final-actions{margin-top:2px}
 }
 @media (max-height:560px){
-  .glass-card.music-mode .track-scroll{max-height:110px}
   .glass-card.music-mode .step-badge{margin-bottom:0}
   .glass-card.music-mode .music-phrase{font-size:.9rem}
   .glass-card.music-mode .time-row{margin-top:2px}
@@ -410,6 +411,9 @@ body[data-quality="low"] .eq-panel{backdrop-filter:none;-webkit-backdrop-filter:
 /* === High quality extras: soft glass sheen, glow on the now-playing card and
    livelier hover feedback. All of it is high-only, low stays static. === */
 body[data-quality="high"] .glass-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 32%,var(--sheen) 50%,transparent 68%);background-size:240% 100%;background-position:130% 0;opacity:1;animation:cardSheen 11s var(--ios-inout) infinite}
+/* The sheen must never sit on top of player controls, otherwise the EQ
+   button and transport buttons become unclickable. */
+body[data-quality="high"] .glass-card.music-mode::after{display:none}
 @keyframes cardSheen{0%,58%{background-position:130% 0}100%{background-position:-130% 0}}
 body[data-quality="high"] .now-playing.playing{box-shadow:inset 0 1px 0 var(--spec-soft),0 0 24px rgba(140,170,255,.14)}
 body[data-quality="high"] .upd-btn:hover,body[data-quality="high"] .idea-fab:hover{box-shadow:0 6px 22px rgba(150,180,255,.28)}

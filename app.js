@@ -83,9 +83,6 @@ window.addSongs=async files=>{
   openMusicMenu();
 };
 let preloadStarted=false;
-// Buffering starts only when the player is opened, and only for the first
-// couple of songs: the first paint never waits for megabytes of audio.
-const PRELOAD_AUTO=2;
 function preloadAll(){
   if(preloadStarted)return;preloadStarted=true;
   let next=0;
@@ -93,7 +90,7 @@ function preloadAll(){
     while(next<tracks.length){
       const idx=next++;
       const tr=tracks[idx];
-      if(idx>=PRELOAD_AUTO){tr.preloadQueued=true;continue}
+      if(idx>=2){tr.preloadQueued=true;continue}
       await new Promise(res=>{
         const a=getMp3(tr);a.preload='auto';
         let done=false;
@@ -104,7 +101,7 @@ function preloadAll(){
       });
     }
   };
-  for(let k=0;k<PRELOAD_AUTO;k++)worker();
+  for(let k=0;k<2;k++)worker();
 }
 let curTrack=0,musicVol=.75,isPlaying=false,trackPos=0,stepIdx=-1,isSeeking=false;
 let audioCtx=null,analyser=null,anBuf=null;
@@ -888,16 +885,12 @@ window.openSettings=()=>{
   });
 };
 const UPDATES=[
-  {b:'Музыка: список и кнопки',d:'В списке теперь видно около трёх песен, а нижние кнопки, громкость и «В меню» всегда остаются в экране — на любом размере окна. Кнопка «Добавить песню» убрана.'},
-  {b:'Эквалайзер: до ±20 dB',d:'Диапазон ползунков расширен до ±20 dB (шаг 1 dB), пресет «Басс+» реально усиливает низкие частоты, цифры dB больше не переносятся на вторую строку, а крестик в шапке закрывает панель.'},
-  {b:'Идеи → админка',d:'Идея, отправленная со страницы «Идея», сразу появляется в админке без GitHub-аккаунта — через общее облачное хранилище. Почта осталась запасным способом.'},
-  {b:'Графика на высокой',d:'Более мягкие блики стекла, плавные переходы и живые анимации меню, карточек и плеера. На низкой графике всё по-прежнему статично и быстро.'},
-  {b:'Быстрая загрузка',d:'Страница кэшируется и обновляется сама — Ctrl+F5 больше не нужен. Песни подгружаются порциями, а не все 23 сразу.'}
+  {b:'Релиз',d:'Сайт вышел в версию 1.0. Это официальный релиз первой версии: тесты, игры и музыка работают вместе. Дальше будем добавлять новые песни и улучшения.'}
 ];
 window.openUpdates=()=>{
   stopGameLoop();hideEQUI();
   transitionCard(()=>{
-    card.innerHTML=`<div><div class="step-badge">Что нового</div><div class="upd-ver">Версия 1.6</div><div class="upd-date">15 декабря 2026 · музыка, эквалайзер, идеи</div><div class="upd-list">${UPDATES.map(u=>`<div class="upd-item"><span class="upd-dot"></span><span><b>${u.b}.</b> ${u.d}</span></div>`).join('')}</div><p class="game-hint" style="margin:0 0 12px">Обновления каждый день в 00:00 — новые песни и улучшения.</p><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
+    card.innerHTML=`<div><div class="step-badge">Релиз</div><div class="upd-ver">Версия 1.0</div><div class="upd-date">16 декабря 2026 · официальный релиз</div><div class="upd-list">${UPDATES.map(u=>`<div class="upd-item"><span class="upd-dot"></span><span><b>${u.b}.</b> ${u.d}</span></div>`).join('')}</div><p class="game-hint" style="margin:0 0 12px">Спасибо, что пользуешься сайтом!</p><div class="final-actions"><button class="liquid-btn small" onclick="returnToMenu()">В меню</button></div></div>`;
   });
 };
 const GAMES={
