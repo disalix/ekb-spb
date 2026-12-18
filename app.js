@@ -593,11 +593,13 @@ const MB_ICONS={
   tests:'<svg viewBox="0 0 24 24"><path d="M12 3.2l1.7 4.3 4.3 1.7-4.3 1.7L12 15.2l-1.7-4.3L6 9.2l4.3-1.7L12 3.2z"/><path d="M18.4 15.1l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9.9-2.2z"/></svg>',
   games:'<svg viewBox="0 0 24 24"><path d="M7.6 7.2h8.8a4.4 4.4 0 0 1 4.3 3.5l.7 4.1a2.4 2.4 0 0 1-4.1 2.2l-1.6-1.6H8.3L6.7 17a2.4 2.4 0 0 1-4.1-2.2l.7-4.1a4.4 4.4 0 0 1 4.3-3.5z"/><path d="M7.4 10.4v2.6M6.1 11.7h2.6"/><circle cx="16.3" cy="11.2" r=".85" fill="currentColor" stroke="none"/><circle cx="18.2" cy="13.1" r=".85" fill="currentColor" stroke="none"/></svg>',
   music:'<svg viewBox="0 0 24 24"><path d="M9.4 17.6V6.2l8.2-1.8v9.3"/><circle cx="7.1" cy="18.2" r="2.3"/><circle cx="15.3" cy="16.4" r="2.3"/></svg>',
+  tiktok:'<svg viewBox="0 0 24 24"><path d="M14.2 3.5v9.9a3.7 3.7 0 1 1-3.7-3.7"/><path d="M14.2 5.2c.6 1.9 2.1 3.2 4.3 3.4"/></svg>',
   settings:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.9"/><path d="M12 3.4v2.3M12 18.3v2.3M4.9 12H2.6M21.4 12h-2.3M6.7 6.7 5.1 5.1M18.9 18.9l-1.6-1.6M6.7 17.3l-1.6 1.6M18.9 5.1l-1.6 1.6"/></svg>'
 };
-const menuHTML=`<div class="start-menu"><button class="liquid-btn" onclick="openTests()"><span class="mb-ico">${MB_ICONS.tests}</span><span class="mb-label">Тесты</span></button><button class="liquid-btn" onclick="openGames()"><span class="mb-ico">${MB_ICONS.games}</span><span class="mb-label">Игры</span></button><button class="liquid-btn" onclick="openMusicMenu()"><span class="mb-ico">${MB_ICONS.music}</span><span class="mb-label">Музыка</span></button><button class="liquid-btn" onclick="openSettings()"><span class="mb-ico">${MB_ICONS.settings}</span><span class="mb-label">Настройки</span></button></div>`;
+const menuHTML=`<div class="start-menu"><button class="liquid-btn" onclick="openTests()"><span class="mb-ico">${MB_ICONS.tests}</span><span class="mb-label">Тесты</span></button><button class="liquid-btn" onclick="openGames()"><span class="mb-ico">${MB_ICONS.games}</span><span class="mb-label">Игры</span></button><button class="liquid-btn" onclick="openMusicMenu()"><span class="mb-ico">${MB_ICONS.music}</span><span class="mb-label">Музыка</span></button><button class="liquid-btn" onclick="openTikTok()"><span class="mb-ico">${MB_ICONS.tiktok}</span><span class="mb-label">Тик Ток</span></button><button class="liquid-btn" onclick="openSettings()"><span class="mb-ico">${MB_ICONS.settings}</span><span class="mb-label">Настройки</span></button></div>`;
 window.returnToMenu=()=>{
-  stopGameLoop();curTest=null;hideEQUI();
+  stopGameLoop();curTest=null;hideEQUI();stopPhraseRotator();
+  card.classList.remove('tt-mode');
   transitionCard(()=>{card.innerHTML=menuHTML},0,true);
 };
 const TESTS=[
@@ -1765,3 +1767,299 @@ function initBlast(){
   }
   gameAnimId=requestAnimationFrame(loop);
 }
+
+// ============================================================
+// === ТИК ТОК: лента видео + поддельные комментарии/лайки ====
+// ============================================================
+// Список видео: просто добавляй файлы в папку video/ и вписывай
+// имена сюда. Пока файлов нет — показывается заглушка.
+const TT_VIDEOS=[
+  {src:'video/19973999037014.mp4',nick:'pizdec_ebuchiy',title:'смотри до конца 😈'},
+  {src:'video/21444909075030.mp4',nick:'suka_blyat_666',title:'это надо видеть 🔥'},
+  {src:'video/21444958882390.mp4',nick:'ebal_v_rot',title:'жесть, не смейся'},
+  {src:'video/21444991715926.mp4',nick:'zloy_huligan',title:'тик ток в деле'},
+  {src:'video/21445032217174.mp4',nick:'mrak_ebuchiy',title:'жёстко 💀'},
+  {src:'video/21445060463190.mp4',nick:'dno_ebanoe',title:'реально? смотри'},
+  {src:'video/21445191076438.mp4',nick:'nahal_ebal',title:'вынос мозга'},
+  {src:'video/21445428775510.mp4',nick:'derzky_cygan',title:'смотри один раз'},
+  {src:'video/21445581146710.mp4',nick:'killer_mem',title:'это пиздец 😂'},
+  {src:'video/21445780507222.mp4',nick:'bez_brazdy',title:'хайп пошёл'},
+  {src:'video/21445909219926.mp4',nick:'groza_dvora',title:'врубай звук 🔊'},
+  {src:'video/21446008572502.mp4',nick:'ostry_perets',title:'не для слабых'},
+  {src:'video/21446044093014.mp4',nick:'chert_ebuchiy',title:'вирус, все смотрят'},
+  {src:'video/21446093048406.mp4',nick:'cynka_blyad',title:'смешно до слёз'},
+  {src:'video/21446239849046.mp4',nick:'tupoy_no_krutoy',title:'залетай, тут огонь'},
+  {src:'video/21446321637974.mp4',nick:'mraz_2007',title:'финал тебя убьёт'},
+  {src:'video/21446503959126.mp4',nick:'durok_huy',title:'жёсткий вайб'},
+  {src:'video/21446534695510.mp4',nick:'krot_ebal',title:'оригинально, бля'},
+  {src:'video/21446622186070.mp4',nick:'krutoy_suka',title:'лучшее за день'},
+];
+// Фразы комментариев (утверждённый список).
+const TT_COMMENTS=[
+  'моя сучка','моя грязнулька','твоя мать шлюха','удали себя','удали тик ток',
+  'да ну нахуй','иди нахуй','пиздец всё, что ты снял','да ты еблан, серьёзно?',
+  'зачем ты это выкладываешь, убей себя','мать бы твою заставила удалить аккаунт',
+  'ты всё делаешь пиздец как криво','сучка, закрой рот','чё ты тут расхерачился, бля',
+  'тупой и еблан, и это видно','иди в жопу, серьёзно',
+  'ну ты данёк, кондёр','гениально... бля, это ирония?','вау, как оригинально, пиздец как',
+  '10/10, жаль что talent 0/10','продолжай, всё равно никто не смотрит, мудak',
+  'ты бы лучше уроки делал, мудила','это должно быть запрещено, но ладно',
+  'я видел лучше, и то было пиздец','какой-то треш, бля','смех, но ты прям отстой',
+  'иди нахуй, серьёзно','зачем ты живёшь, позор','тебя сюда не просили, мудak',
+  'мне противно это смотреть','закрой пожалуйста этот ад, бля',
+  'удали инсту, тик ток, всё нахуй','ты позоришь себя каждый день',
+  'как можно быть таким тупым, seriously','сиди дома, не высовывайся, мудak',
+  'уберись отсюда, еблан',
+  'ЧТО ЗА БРЕД, НАХУЙ','НУ И ЛАДНО, УДАЛИ ВСЁ','ЭТО ПИЗДЕЦ, СЕРЬЁЗНО?',
+  'АХТУНГ, ТРЕШ, БЛЯ','СКОЛЬКО МОЖНО БЫТЬ СЛАБЫМ, ЕБЛАН',
+  'фейк всё, скажи что фейк','все нормальные люди прошли мимо',
+  'минус один подписчик, поздравляю','чё за хрень, бля','skibidi, иди нахуй',
+  'ты вообще кто такой, нахуй','муры не твоё, сотри нахуй',
+  'хейтер? нет, я честный, ты просто плох','гидра, закрой рот, бля'
+];
+// Жёсткие ники для поддельных авторов.
+const TT_NICKS=['ty_tam_loh','zloy_kommentator_2007','moya_mat_lox','anonimus_3000','ebalnik_777','xyi_blyadila','korova_v_sekrete','pizdec_2007','hb_kologna','govno_eda','lolik_upyr','zhopara_2028'];
+// Детерминированный псевдослучайный генератор на основе числа (чтобы
+// комментарии и лайки были одинаковыми при каждом заходе).
+function ttRand(seed){
+  let s=seed>>>0;
+  return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+}
+// Счётчик вида 12.3K / 845.
+function ttCount(n){
+  if(n>=1000000)return (n/1000000).toFixed(1).replace('.0','')+'M';
+  if(n>=10000)return (n/1000).toFixed(1).replace('.0','')+'K';
+  return String(n);
+}
+// Данные одного видео: комментарии, лайки, репосты — всё детерминировано
+// по индексу видео, поэтому при перезаходе ничего не «плавает».
+function ttVideoData(i){
+  const rnd=ttRand(1337+i*7919);
+  const nC=4+Math.floor(rnd()*5); // 4..8 комментариев
+  const pool=TT_COMMENTS.slice();
+  // Перемешиваем пул и берём первые nC.
+  for(let k=pool.length-1;k>0;k--){const j=Math.floor(rnd()*(k+1));const t=pool[k];pool[k]=pool[j];pool[j]=t}
+  const comments=[];
+  for(let k=0;k<nC;k++){
+    const nick=TT_NICKS[Math.floor(rnd()*TT_NICKS.length)];
+    const likes=Math.floor(rnd()*60)+2; // 2..61 лайков у коммента
+    comments.push({nick,text:pool[k],likes,liked:false});
+  }
+  return {
+    comments,
+    likes:Math.floor(rnd()*9000)+120,      // лайков у видео
+    shares:Math.floor(rnd()*900)+10,       // репостов
+    saves:Math.floor(rnd()*700)+5,         // сохранений
+    liked:false,shared:false
+  };
+}
+let ttIndex=0,ttData=[],ttActive=null,ttMuted=false;
+function ttStop(){
+  if(ttActive){ttActive.pause();ttActive=null}
+}
+window.openTikTok=()=>{
+  stopGameLoop();curTest=null;hideEQUI();stopPhraseRotator();ttStop();
+  transitionCard(renderTikTok);
+};
+function renderTikTok(){
+  if(!ttData.length)ttData=TT_VIDEOS.map((_,i)=>ttVideoData(i));
+  const v=TT_VIDEOS[ttIndex],d=ttData[ttIndex];
+  card.classList.add('tt-mode');
+  card.innerHTML=`
+  <div class="tt-feed" id="ttFeed">
+    <div class="tt-item" id="ttItem">
+      ${v?`<video id="ttVideo" src="${v.src}" loop playsinline preload="metadata"></video>`:'<div class="tt-ph"><span class="tt-ph-ico">🎬</span><span class="tt-ph-txt">Видео пока нет.<br>Скинь файлы в папку <b>video/</b></span></div>'}
+      <button class="tt-pause" id="ttPause" onclick="ttTogglePlay()" aria-label="Продолжить"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z"/></svg></button>
+      <div class="tt-side">
+        <div class="tt-ava" id="ttAva">${(v?v.nick:'?')[0].toUpperCase()}</div>
+        <button class="tt-act ${d.liked?'on':''}" id="ttLike" onclick="ttToggleLike()"><svg viewBox="0 0 24 24"><path d="M12 20.5 4.8 13.6a4.7 4.7 0 0 1 0-6.7 4.9 4.9 0 0 1 6.8 0l.4.4.4-.4a4.9 4.9 0 0 1 6.8 0 4.7 4.7 0 0 1 0 6.7z"/></svg><span id="ttLikeN">${ttCount(d.likes+(d.liked?1:0))}</span></button>
+        <button class="tt-act" onclick="ttOpenComments()"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 9 9 0 0 1-3.9-.9L3 20l1.2-4.6a8 8 0 0 1-.9-3.9A8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"/></svg><span>${d.comments.length}</span></button>
+        <button class="tt-act ${d.shared?'on':''}" onclick="ttShare()"><svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6.5 12 2.5 8 6.5"/><path d="M12 3v12"/></svg><span id="ttShareN">${ttCount(d.shares+(d.shared?1:0))}</span></button>
+        <button class="tt-act" onclick="ttSave()"><svg viewBox="0 0 24 24"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4-7 4V4.5a1 1 0 0 1 1-1z"/></svg><span>${ttCount(d.saves)}</span></button>
+      </div>
+      <div class="tt-bottom">
+        <div class="tt-user">@${v?v.nick:'disa_music'}</div>
+        <div class="tt-desc">${v?v.title:'видео появится, когда скинешь файлы'}</div>
+      </div>
+      <button class="tt-sound" onclick="ttToggleSound()"><svg viewBox="0 0 24 24"><path d="M9.4 17.6V6.2l8.2-1.8v9.3"/><circle cx="7.1" cy="18.2" r="2.3"/><circle cx="15.3" cy="16.4" r="2.3"/></svg><span>оригинальный звук</span></button>
+    </div>
+  </div>
+  <div class="tt-top">
+    <button class="liquid-btn small" onclick="returnToMenu()">← Меню</button>
+    <div class="tt-nav">
+      <button class="liquid-btn small" onclick="ttGo(-1)" ${ttIndex===0?'disabled style="opacity:.35"':''} aria-label="Предыдущее">↑</button>
+      <span class="tt-pos" id="ttPos">${ttIndex+1} / ${TT_VIDEOS.length}</span>
+      <button class="liquid-btn small" onclick="ttGo(1)" ${ttIndex>=TT_VIDEOS.length-1?'disabled style="opacity:.35"':''} aria-label="Следующее">↓</button>
+    </div>
+    <button class="liquid-btn small" id="ttMute" onclick="ttToggleMute()">🔊</button>
+  </div>`;
+  ttBindFeed();
+}
+function ttBindFeed(){
+  const feed=document.getElementById('ttFeed'),item=document.getElementById('ttItem');
+  if(!feed||!item)return;
+  const vid=document.getElementById('ttVideo');
+  ttActive=vid;
+  if(vid){
+    vid.muted=ttMuted;
+    vid.addEventListener('play',ttSyncPause);
+    vid.addEventListener('pause',ttSyncPause);
+    vid.addEventListener('click',ttTogglePlay);
+    vid.play().catch(()=>{});
+    ttSyncPause();
+  }
+  // Свайп вверх/вниз = следующее/предыдущее видео.
+  let sy=0,sx=0;
+  item.addEventListener('pointerdown',e=>{sy=e.clientY;sx=e.clientX},{passive:true});
+  item.addEventListener('pointerup',e=>{
+    const dy=e.clientY-sy,dx=e.clientX-sx;
+    if(Math.abs(dy)<50||Math.abs(dy)<Math.abs(dx))return;
+    if(dy<0)ttGo(1);else ttGo(-1);
+  },{passive:true});
+}
+window.ttGo=d=>{
+  const n=ttIndex+d;
+  if(n<0||n>=TT_VIDEOS.length)return;
+  ttIndex=n;
+  ttStop();
+  renderTikTok();
+};
+window.ttSyncPause=()=>{
+  const b=document.getElementById('ttPause');
+  if(b)b.classList.toggle('show',!!(ttActive&&ttActive.paused));
+};
+window.ttTogglePlay=()=>{
+  const vid=ttActive;if(!vid)return;
+  if(vid.paused)vid.play().catch(()=>{});else vid.pause();
+};
+window.ttToggleLike=()=>{
+  const d=ttData[ttIndex];d.liked=!d.liked;
+  const b=document.getElementById('ttLike'),n=document.getElementById('ttLikeN');
+  if(b)b.classList.toggle('on',d.liked);
+  if(n)n.textContent=ttCount(d.likes+(d.liked?1:0));
+};
+window.ttShare=()=>{
+  const d=ttData[ttIndex];d.shared=!d.shared;
+  const n=document.getElementById('ttShareN');
+  if(n)n.textContent=ttCount(d.shares+(d.shared?1:0));
+};
+window.ttSave=()=>{toast&&toast('Сохранено')};
+window.ttToggleSound=()=>{ttMuted=!ttMuted;if(ttActive)ttActive.muted=ttMuted;const b=document.getElementById('ttMute');if(b)b.textContent=ttMuted?'🔇':'🔊'};
+window.ttToggleMute=()=>{ttMuted=!ttMuted;if(ttActive)ttActive.muted=ttMuted;const b=document.getElementById('ttMute');if(b)b.textContent=ttMuted?'🔇':'🔊'};
+const TT_AVA_COLORS=['linear-gradient(135deg,#ff5f6d,#ffc371)','linear-gradient(135deg,#4dd2ff,#a06bff)','linear-gradient(135deg,#78f0c8,#4dd2ff)','linear-gradient(135deg,#c396ff,#ff8fa3)','linear-gradient(135deg,#ffd166,#ff8fa3)','linear-gradient(135deg,#7ee8b8,#ffd166)'];
+// Панель комментариев: выезжает снизу, список + поле «добавить комментарий».
+window.ttOpenComments=()=>{
+  const d=ttData[ttIndex];
+  let sheet=document.getElementById('ttSheet');
+  if(!sheet){
+    sheet=document.createElement('div');sheet.id='ttSheet';sheet.className='tt-sheet';
+    document.body.appendChild(sheet);
+  }
+  sheet.innerHTML=`
+    <div class="tt-sheet-head">
+      <h4>Комментарии · ${d.comments.length}</h4>
+      <button class="eq-close" onclick="ttCloseComments()" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="tt-sheet-list">
+      ${d.comments.map((c,i)=>`
+        <div class="tt-cm">
+          <div class="tt-cm-ava" style="background:${TT_AVA_COLORS[i%TT_AVA_COLORS.length]}">${c.nick[0].toUpperCase()}</div>
+          <div class="tt-cm-body">
+            <div class="tt-cm-nick">@${c.nick}</div>
+            <div class="tt-cm-text">${c.text}</div>
+          </div>
+          <button class="tt-cm-like ${c.liked?'on':''}" onclick="ttCmLike(${i},this)">
+            <svg viewBox="0 0 24 24"><path d="M12 20.5 4.8 13.6a4.7 4.7 0 0 1 0-6.7 4.9 4.9 0 0 1 6.8 0l.4.4.4-.4a4.9 4.9 0 0 1 6.8 0 4.7 4.7 0 0 1 0 6.7z"/></svg>
+            <span>${c.likes+(c.liked?1:0)}</span>
+          </button>
+        </div>`).join('')}
+    </div>
+    <div class="tt-sheet-input">
+      <input type="text" id="ttCmInput" placeholder="Добавить комментарий..." maxlength="120">
+      <button class="btn" onclick="ttAddComment()">↑</button>
+    </div>`;
+  requestAnimationFrame(()=>sheet.classList.add('open'));
+};
+window.ttCloseComments=()=>{
+  const sheet=document.getElementById('ttSheet');
+  if(sheet){sheet.classList.remove('open');setTimeout(()=>sheet.remove(),350)}
+};
+window.ttCmLike=(i,btn)=>{
+  const c=ttData[ttIndex].comments[i];c.liked=!c.liked;
+  btn.classList.toggle('on',c.liked);
+  const span=btn.querySelector('span');if(span)span.textContent=c.likes+(c.liked?1:0);
+};
+window.ttAddComment=()=>{
+  const inp=document.getElementById('ttCmInput');if(!inp)return;
+  const txt=inp.value.trim();if(!txt)return;
+  ttData[ttIndex].comments.unshift({nick:'ty_tam',text:txt,likes:0,liked:false});
+  inp.value='';
+  ttOpenComments(); // перерисовать панель
+};
+
+// ============================================================
+// === ЭКРАН ЗАГРУЗКИ ПРИ ЗАПУСКЕ (песни + видео) ===
+// ============================================================
+const BOOT_FILES=[...TT_VIDEOS.map(v=>({src:v.src})),...tracks.map(t=>({src:t.src}))];
+let bootCancelled=false,bootDone=false;
+const bootScreen=document.getElementById('bootScreen');
+const bootSub=document.getElementById('bootSub');
+const bootFill=document.getElementById('bootFill');
+const bootPct=document.getElementById('bootPct');
+const bootSkipBtn=document.getElementById('bootSkip');
+const bootGoBtn=document.getElementById('bootGo');
+function bootRender(frac){
+  const p=Math.round(Math.max(0,Math.min(1,frac))*100);
+  if(bootFill)bootFill.style.width=p+'%';
+  if(bootPct)bootPct.textContent=p+'%';
+}
+// Читаем файл потоком: браузер прогревает кэш, а мы видим реальный прогресс.
+async function bootFetch(url,onProg){
+  const res=await fetch(url,{cache:'force-cache'});
+  if(!res.ok)throw new Error('http '+res.status);
+  const total=Number(res.headers.get('content-length'))||0;
+  if(res.body&&res.body.getReader){
+    const reader=res.body.getReader();let got=0;
+    for(;;){
+      const r=await reader.read();
+      if(r.done)break;
+      got+=r.value?r.value.length:0;
+      if(total)onProg(Math.min(1,got/total));
+    }
+  }else{
+    await res.arrayBuffer().catch(()=>{});
+    onProg(1);
+  }
+}
+async function bootStart(){
+  if(!bootScreen)return;
+  const total=BOOT_FILES.length;
+  const prog=BOOT_FILES.map(()=>0);
+  const update=()=>{
+    const sum=prog.reduce((a,b)=>a+b,0);
+    bootRender(sum/total);
+    if(bootSub)bootSub.textContent='Загрузка: '+Math.min(total,Math.round(sum))+' из '+total+' файлов';
+  };
+  update();
+  let idx=0;
+  const worker=async()=>{
+    while(!bootCancelled){
+      const i=idx++;if(i>=total)break;
+      try{
+        await bootFetch(BOOT_FILES[i].src,p=>{prog[i]=p;update()});
+      }catch(e){}
+      prog[i]=1;update();
+    }
+  };
+  await Promise.all([worker(),worker(),worker()]);
+  if(bootCancelled)return;
+  bootDone=true;
+  bootRender(1);
+  if(bootSub)bootSub.textContent='Всё загружено — жми «Продолжить»';
+  if(bootSkipBtn)bootSkipBtn.hidden=true;
+  if(bootGoBtn)bootGoBtn.hidden=false;
+}
+function bootHide(){if(bootScreen)bootScreen.classList.add('hide');}
+window.bootSkip=()=>{bootCancelled=true;bootHide();};
+window.bootFinish=()=>{bootHide();};
+bootStart();

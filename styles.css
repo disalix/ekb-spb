@@ -420,3 +420,96 @@ body[data-quality="high"] .upd-btn:hover,body[data-quality="high"] .idea-fab:hov
 body[data-quality="high"] .track-btn.active{box-shadow:inset 0 1px 0 var(--spec),0 6px 20px rgba(140,170,255,.16)}
 body[data-quality="high"] .eq-preset.on{box-shadow:inset 0 1px 0 var(--spec-soft),0 0 14px rgba(150,180,255,.16)}
 body[data-quality="low"] .glass-card::after{opacity:0;animation:none}
+
+/* === ТИК ТОК: вертикальная лента видео === */
+.glass-card.tt-mode{max-width:420px;width:100%;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.tt-feed{position:relative;width:100%;flex:1 1 auto;display:flex;min-height:0}
+.tt-item{position:relative;width:100%;height:min(72vh,640px);border-radius:22px;overflow:hidden;background:#000;border:1px solid var(--border);box-shadow:0 12px 34px rgba(0,0,0,.4);touch-action:pan-x}
+.tt-item video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.tt-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(80% 60% at 50% 30%,rgba(255,255,255,.08),transparent 70%),#0b0b10;color:var(--sub);text-align:center;padding:20px}
+.tt-ph-ico{font-size:2.6rem}
+.tt-ph-txt{font-size:.9rem;line-height:1.5}
+/* Правая колонка действий как в TikTok */
+.tt-side{position:absolute;right:10px;bottom:86px;display:flex;flex-direction:column;align-items:center;gap:16px;z-index:3}
+.tt-ava{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 1.15rem var(--font-d);color:#fff;background:linear-gradient(135deg,#ff5f6d,#ffc371);border:2px solid rgba(255,255,255,.85);box-shadow:0 4px 12px rgba(0,0,0,.4);margin-bottom:4px}
+.tt-act{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:#fff;cursor:pointer;font:600 .68rem var(--font-m);text-shadow:0 1px 4px rgba(0,0,0,.6);transition:transform .3s var(--ios-spring)}
+.tt-act svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
+.tt-act:hover{transform:scale(1.12)}
+.tt-act:active{transform:scale(.9)}
+.tt-act.on{color:#ff5f6d}
+.tt-act.on svg{fill:#ff5f6d;stroke:#ff5f6d}
+/* Подпись внизу видео */
+.tt-bottom{position:absolute;left:12px;right:76px;bottom:12px;z-index:3;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7)}
+.tt-user{font:700 .84rem var(--font-d);margin-bottom:3px}
+.tt-desc{font-size:.8rem;opacity:.92;line-height:1.35}
+.tt-sound{position:absolute;left:12px;bottom:-2px;display:none}
+/* Верхняя панель вкладки */
+.tt-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto}
+.tt-pos{font:600 .74rem var(--font-m);color:var(--sub)}
+/* Кнопки вверх/вниз */
+.tt-nav{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 1 auto}
+.tt-nav .liquid-btn{min-width:44px;padding:8px 14px}
+/* Панель комментариев */
+.tt-sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);z-index:30;width:min(430px,100vw);max-height:72vh;display:flex;flex-direction:column;background:linear-gradient(160deg,var(--glass-top),var(--glass-bot));backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border:1px solid var(--glass-border);border-bottom:none;border-radius:24px 24px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.45);transition:transform .45s var(--ios-decel);overflow:hidden}
+.tt-sheet.open{transform:translate(-50%,0)}
+.tt-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px;flex:0 0 auto}
+.tt-sheet-head h4{font-family:var(--font-d);font-size:.92rem;font-weight:600}
+.tt-sheet-list{flex:1 1 auto;overflow-y:auto;padding:4px 18px 10px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+.tt-cm{display:flex;align-items:flex-start;gap:10px}
+.tt-cm-ava{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 .9rem var(--font-d);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.tt-cm-body{flex:1;min-width:0}
+.tt-cm-nick{font:600 .72rem var(--font-m);color:var(--sub);margin-bottom:2px}
+.tt-cm-text{font-size:.88rem;line-height:1.4;word-break:break-word}
+.tt-cm-like{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:none;color:var(--sub);cursor:pointer;font:500 .64rem var(--font-m);padding:2px 4px;transition:transform .25s var(--ios-spring),color .2s}
+.tt-cm-like svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9}
+.tt-cm-like.on{color:#ff5f6d}
+.tt-cm-like.on svg{fill:#ff5f6d;stroke:#ff5f6d}
+.tt-cm-like:active{transform:scale(.85)}
+.tt-sheet-input{flex:0 0 auto;display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--border)}
+.tt-sheet-input input{flex:1;background:var(--input-bg);border:1px solid var(--border);border-radius:14px;padding:10px 14px;color:var(--fg);font:400 .88rem var(--font);outline:none}
+.tt-sheet-input input:focus{border-color:var(--border-strong)}
+.tt-sheet-input .btn{padding:10px 16px;font-weight:700}
+@media (max-width:430px){
+  .glass-card.tt-mode{max-width:100%;padding:8px}
+  .tt-item{height:min(76vh,600px)}
+}
+
+/* === Экран загрузки при запуске === */
+.boot-screen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:radial-gradient(80% 60% at 50% 20%,rgba(120,140,255,.14),transparent 65%),#070709;opacity:1;transition:opacity .5s var(--ios-decel),visibility .5s var(--ios-decel)}
+.boot-screen.hide{opacity:0;visibility:hidden;pointer-events:none}
+.boot-inner{width:min(360px,86vw);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:30px 26px;border-radius:26px;background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 55%,rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.22);box-shadow:0 30px 80px rgba(0,0,0,.7),inset 0 1.5px 1px rgba(255,255,255,.5);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%)}
+.boot-logo-txt{font:800 1.7rem var(--font-brand);letter-spacing:-.04em;color:#fff;text-shadow:0 0 18px rgba(140,180,255,.7),0 0 40px rgba(160,120,255,.45)}
+.boot-sub{font-size:.85rem;color:rgba(255,255,255,.66);min-height:1.2em;line-height:1.4}
+.boot-bar{width:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.boot-bar span{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#8fb4ff,#c396ff);transition:width .25s ease;box-shadow:0 0 12px rgba(150,170,255,.6)}
+.boot-pct{font:600 .78rem var(--font-m);color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums}
+.boot-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.boot-btns [hidden]{display:none!important}
+
+/* === Тик Ток: широкая и высокая лента, как в приложении === */
+.glass-card.tt-mode{max-width:640px;width:100%;height:auto;padding:10px 14px;gap:8px;display:flex;flex-direction:column;align-items:stretch}
+.glass-card.tt-mode .tt-feed{flex:0 0 auto;min-height:0}
+.glass-card.tt-mode .tt-item{height:min(60vh,560px);min-height:0}
+.glass-card.tt-mode .tt-side{right:12px;bottom:70px;gap:10px}
+.glass-card.tt-mode .tt-side .tt-ava{width:42px;height:42px;font-size:1rem;margin-bottom:0}
+.glass-card.tt-mode .tt-act svg{width:27px;height:27px}
+.glass-card.tt-mode .tt-act{font-size:.66rem;gap:1px}
+.glass-card.tt-mode .tt-bottom{left:16px;right:94px;bottom:16px}
+.glass-card.tt-mode .tt-user{font-size:.94rem}
+.glass-card.tt-mode .tt-desc{font-size:.85rem}
+/* Кнопка паузы по центру — как в Тик Токе */
+.tt-pause{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.75);z-index:4;width:88px;height:88px;border-radius:50%;border:none;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .25s var(--ios-decel),transform .35s var(--ios-spring);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.tt-pause.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.tt-pause svg{width:42px;height:42px;fill:#fff;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5));margin-left:5px}
+.tt-pause:active{transform:translate(-50%,-50%) scale(.9)}
+
+/* === Тик Ток: максимально широкий и высокий просмотр, видео целиком === */
+.glass-card.tt-mode{max-width:none;width:min(1100px,97vw);height:calc(100vh - 14px);height:calc(100svh - 14px);max-height:none;padding:10px 14px;gap:8px}
+.glass-card.tt-mode .tt-feed{flex:1 1 auto;min-height:0}
+.glass-card.tt-mode .tt-item{height:100%;min-height:0;flex:1 1 auto;background:#000}
+.glass-card.tt-mode .tt-item video{object-fit:contain;background:#000}
+.glass-card.tt-mode .tt-side{right:14px;bottom:96px}
+.glass-card.tt-mode .tt-bottom{left:18px;right:100px;bottom:18px}
+@media (max-width:760px){
+  .glass-card.tt-mode{width:100vw;height:calc(100vh - 8px);height:calc(100svh - 8px);padding:8px 8px;border-radius:20px}
+}
