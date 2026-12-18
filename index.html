@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
-<title>Disa-music</title>
-<meta name="description" content="Disa-music — тесты, игры и музыка в одном месте.">
-<meta property="og:title" content="Disa-music">
-<meta property="og:description" content="Disa-music — тесты, игры и музыка в одном месте.">
+<title>DisaAll</title>
+<meta name="description" content="DisaAll — тесты, игры, музыка и Тик Ток в одном месте.">
+<meta property="og:title" content="DisaAll">
+<meta property="og:description" content="DisaAll — тесты, игры, музыка и Тик Ток в одном месте.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -17,7 +17,7 @@
 <canvas id="topoCanvas"></canvas>
 <div id="bootScreen" class="boot-screen">
   <div class="boot-inner">
-    <div class="boot-logo"><span class="boot-logo-txt">Disa-music</span></div>
+    <div class="boot-logo"><span class="boot-logo-txt">DisaAll</span></div>
     <div class="boot-sub" id="bootSub">Загрузка…</div>
     <div class="boot-bar"><span id="bootFill"></span></div>
     <div class="boot-pct" id="bootPct">0%</div>
@@ -28,7 +28,7 @@
   </div>
 </div>
 <div class="stage">
-  <h1 class="brand" id="brandTitle"><span class="brand-txt"><i>D</i><i>i</i><i>s</i><i>a</i><i class="dash">-</i><i>m</i><i>u</i><i>s</i><i>i</i><i>c</i></span></h1>
+  <h1 class="brand" id="brandTitle"><span class="brand-txt"><i>D</i><i>i</i><i>s</i><i>a</i><i>A</i><i>l</i><i>l</i></span></h1>
   <div id="card" class="glass-card compact intro">
     <div class="start-menu">
       <button class="liquid-btn" onclick="openTests()"><span class="mb-ico"><svg viewBox="0 0 24 24"><path d="M12 3.2l1.7 4.3 4.3 1.7-4.3 1.7L12 15.2l-1.7-4.3L6 9.2l4.3-1.7L12 3.2z"/><path d="M18.4 15.1l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9.9-2.2z"/></svg></span><span class="mb-label">Тесты</span></button>
@@ -49,11 +49,12 @@
 // Cache the shell so a normal reload is instant and always current (no Ctrl+F5).
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   addEventListener('load',()=>{
-    navigator.serviceWorker.register('sw.js').then(()=>{
-      let reloaded=false;
-      navigator.serviceWorker.addEventListener('controllerchange',()=>{
-        if(reloaded)return;reloaded=true;location.reload();
-      });
+    let reloaded=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(reloaded)return;reloaded=true;location.reload();
+    });
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+      reg.update().catch(()=>{});
     }).catch(()=>{});
   });
 }

@@ -1,6 +1,6 @@
 /* Service worker: keeps the shell (html/css/js/fonts) in cache so a normal
    reload shows the newest version without Ctrl+F5. Bump CACHE to invalidate. */
-const CACHE='ekb-v5.0';
+const CACHE='ekb-v6.0';
 const SHELL=['./','./index.html','./app.js','./styles.css','./ideas.html','./admin.html'];
 
 self.addEventListener('install',e=>{
